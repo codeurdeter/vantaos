@@ -67,7 +67,7 @@ One page or application fills the screen; the bar on the left switches between t
 | Change side, swap, resize | `Super+Left/Right`, with `Shift`, with `Ctrl`; or drag the border (snaps to 1/4, 1/3, 1/2, 2/3, 3/4) |
 | Float a page above the others | Its ⧉ button, `Super+Shift+O`, or drag it out of the bar. `Super+O` shows or hides it |
 | Move or resize a floating page | Drag its contour or a corner; or `Super` + drag, `Super` + right-drag anywhere on it |
-| Keep a page in sight in the bar | `Super+W`, or "In the bar" in the options of its tab (right click): it goes to the bottom of the bar under its title, two at most. Dropping its row there does the same, dragging it back into the list ends it |
+| Keep a page in sight in the bar | `Super+W`, or "In the bar" in the options of its tab (right click): it goes to the bottom of the bar under its title, two at most. Dropping its row there does the same, dragging it back into the list ends it. The edge above each page sets its height, a double click gives its real shape back |
 | Close, undo | Cross or `Super+Q`; `Super+Z` |
 | Address | `Super+L` |
 | Clipboard history | `Super+V`: choosing an entry pastes it. Kept in memory only, never what a password manager copies |
