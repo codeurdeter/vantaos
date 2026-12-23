@@ -10,7 +10,9 @@ jobs:
       - run: |
           bash -n install.sh
           find tools dev -name '*.sh' -print0 | xargs -0 -n1 bash -n
-          find files/system/usr/bin -type f -print0 | xargs -0 -n1 bash -n
+          for f in $(find files/system/usr/bin -type f); do
+            if head -1 "$f" | grep -q python; then python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' "$f"; else bash -n "$f"; fi
+          done
           python3 -m compileall -q dev
           python3 -m unittest discover -s tests -p 'test_*.py'
           bash tests/test_rpm_helpers.sh
