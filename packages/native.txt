@@ -33,6 +33,7 @@ git
 jq
 ripgrep
 btop
+htop
 python3
 nodejs
 npm
@@ -47,3 +48,4 @@ gamemode
 waydroid
 gnome-keyring
 polkit-kde
+fontawesome-6-free-fonts

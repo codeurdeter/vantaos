@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""MCP server that lets Claude see and control this Hyprland desktop.
+
+Local only (stdio, no network, no dependency). It speaks the Wayland virtual pointer and
+keyboard protocols directly, so typing does not depend on the AZERTY layout.
+
+Register:  claude mcp add --scope user vanta-desktop -- vanta-mcp
+By hand:   vanta-mcp call click '{"x":100,"y":200}'
+"""
+import base64, json, os, re, socket, struct, subprocess, sys, tempfile, time
+
+# ---- Minimal Wayland client ------------------------------------------------------------
+class Wayland:
+    def __init__(self):
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.settimeout(5)
+        self.sock.connect(os.path.join(os.environ['XDG_RUNTIME_DIR'], os.environ.get('WAYLAND_DISPLAY', 'wayland-1')))
+        self.last, self.buffer, self.globals, self.outputs = 1, b'', [], {}
+        self.registry = self.new(); self.send(1, 1, struct.pack('<I', self.registry)); self.sync()
+        self.seat = self.bind('wl_seat', 1)
+        for name, interface, version in self.globals:
+            if interface == 'wl_output' and version >= 4: self.outputs[self.bind_name(name, interface, 4)] = None
+        self.sync()
+    def new(self): self.last += 1; return self.last
+    def send(self, target, opcode, body=b'', fd=None):
+        data = struct.pack('<II', target, (len(body)+8) << 16 | opcode)+body
+        if fd is None: self.sock.sendall(data)
+        else: socket.send_fds(self.sock, [data], [fd])
+    @staticmethod
+    def string(text): raw = text.encode()+b'\0'; return struct.pack('<I', len(raw))+raw+b'\0'*(-len(raw) % 4)
+    def bind_name(self, name, interface, version):
+        new = self.new(); self.send(self.registry, 0, struct.pack('<I', name)+self.string(interface)+struct.pack('<II', version, new)); return new
+    def bind(self, interface, version):
+        for name, found, available in self.globals:
+            if found == interface: return self.bind_name(name, interface, min(version, available))
+        raise RuntimeError(f'The compositor does not offer {interface}')
+    def sync(self):
+        done = self.new(); self.send(1, 0, struct.pack('<I', done))
+        while True:
+            while len(self.buffer) < 8 or len(self.buffer) < struct.unpack_from('<I', self.buffer, 4)[0] >> 16:
+                data = self.sock.recv(65536)
+                if not data: raise RuntimeError('Wayland connection closed')
+                self.buffer += data
+            target, word = struct.unpack_from('<II', self.buffer); size, opcode = word >> 16, word & 0xffff
+            body, self.buffer = self.buffer[8:size], self.buffer[size:]
+            if target == 1 and opcode == 0: raise RuntimeError('Wayland error: '+body[12:].rstrip(b'\0').decode(errors='replace'))
+            if target == self.registry and opcode == 0:
+                name, length = struct.unpack_from('<II', body)
+                self.globals.append((name, body[8:7+length].decode(), struct.unpack_from('<I', body, len(body)-4)[0]))
+            if target in self.outputs and opcode == 4: self.outputs[target] = body[4:3+struct.unpack_from('<I', body)[0]].decode()
+            if target == done: return
+
+def now(): return int(time.monotonic()*1000) & 0xffffffff
+
+class Pointer:
+    BUTTONS = dict(left=0x110, right=0x111, middle=0x112)
+    def __init__(self, screen):
+        self.w, self.screen = Wayland(), screen
+        output = next((o for o, name in self.w.outputs.items() if name == screen['name']), None)
+        if output is None: raise RuntimeError('Screen not found')
+        manager = self.w.bind('zwlr_virtual_pointer_manager_v1', 2); self.id = self.w.new()
+        self.w.send(manager, 2, struct.pack('<III', self.w.seat, output, self.id)); self.w.sync()
+    def frame(self): self.w.send(self.id, 4); self.w.sync()
+    def move(self, x, y):
+        width, height = self.screen['width'], self.screen['height']
+        if not (0 <= x < width and 0 <= y < height): raise RuntimeError(f'Outside the screen ({width}x{height})')
+        self.w.send(self.id, 1, struct.pack('<IIIII', now(), round(x), round(y), width, height)); self.frame()
+    def button(self, name, down): self.w.send(self.id, 2, struct.pack('<III', now(), self.BUTTONS[name], int(down))); self.frame()
+    def scroll(self, axis, steps):
+        self.w.send(self.id, 5, struct.pack('<I', 0))
+        self.w.send(self.id, 7, struct.pack('<IIii', now(), axis, int(steps*15*256), int(steps))); self.frame()
+
+# Physical key of each character: the compositor matches its shortcuts by position in the user's layout.
+ROWS = {'us': ('1234567890-=', 'qwertyuiop[]', "asdfghjkl;'`", 'zxcvbnm,./'), 'fr': ('&é"\'(-è_çà)=', 'azertyuiop^$', 'qsdfghjklmù*', 'wxcvbn,;:!')}
+def key_codes():
+    layout = json.loads(hypr('-j', 'getoption', 'input:kb_layout')).get('str', '')
+    return {char: start+i for start, row in zip((2, 16, 30, 44), ROWS.get(layout.split(',')[0], ROWS['us'])) for i, char in enumerate(row)}
+SPECIAL = {'return': ('Return', 28), 'enter': ('Return', 28), 'escape': ('Escape', 1), 'esc': ('Escape', 1), 'tab': ('Tab', 15), 'space': ('space', 57),
+    'backspace': ('BackSpace', 14), 'delete': ('Delete', 111), 'insert': ('Insert', 110), 'home': ('Home', 102), 'end': ('End', 107), 'pageup': ('Prior', 104), 'pagedown': ('Next', 109),
+    'up': ('Up', 103), 'down': ('Down', 108), 'left': ('Left', 105), 'right': ('Right', 106), 'print': ('Print', 99)}
+SPECIAL |= {f'f{i}': (f'F{i}', 58+i if i < 11 else 76+i) for i in range(1, 13)}
+MODIFIERS = dict(shift=1, ctrl=4, control=4, alt=8, super=64, win=64, meta=64)
+TYPING = [c for c in range(2, 54) if c not in (14, 15, 28, 29, 42)]  # ordinary character keys
+
+class Keyboard:
+    def __init__(self):
+        self.w = Wayland(); manager = self.w.bind('zwp_virtual_keyboard_manager_v1', 1); self.id = self.w.new()
+        self.w.send(manager, 0, struct.pack('<II', self.w.seat, self.id))
+    def keymap(self, keys):
+        """keys: {evdev code: keysym name}"""
+        text = 'xkb_keymap {\nxkb_keycodes "v" { minimum = 8; maximum = 255;\n'+''.join(f'<K{c}> = {c+8};\n' for c in keys)
+        text += '};\nxkb_types "v" { include "complete" };\nxkb_compatibility "v" { include "complete" };\nxkb_symbols "v" {\n'
+        text += ''.join(f'key <K{c}> {{ [ {name} ] }};\n' for c, name in keys.items())+'};\n};\n'
+        raw = text.encode()+b'\0'
+        with tempfile.TemporaryFile() as f:
+            f.write(raw); f.flush(); self.w.send(self.id, 0, struct.pack('<II', 1, len(raw)), f.fileno()); self.w.sync()
+    def tap(self, code):
+        for state in (1, 0): self.w.send(self.id, 1, struct.pack('<III', now(), code, state)); self.w.sync(); time.sleep(.004)
+    def modifiers(self, mask): self.w.send(self.id, 2, struct.pack('<IIII', mask, 0, 0, 0)); self.w.sync()
+    @staticmethod
+    def keysym(char): return {'\n': 'Return', '\t': 'Tab'}.get(char, f'U{ord(char):04X}')
+    def type(self, text):
+        text = text.replace('\r\n', '\n')
+        while text:
+            codes, n = {'\n': 28, '\t': 15}, 0
+            free = iter(TYPING)
+            for char in text:
+                if char not in codes:
+                    code = next(free, None)
+                    if code is None: break
+                    codes[char] = code
+                n += 1
+            self.keymap({code: self.keysym(char) for char, code in codes.items()}); time.sleep(.03)
+            for char in text[:n]: self.tap(codes[char])
+            text = text[n:]
+        time.sleep(.05)
+    def press(self, combo):
+        parts = [p for p in re.split(r'\s*\+\s*', combo.strip().lower()) if p]
+        if combo.strip().endswith('+'): parts.append('+')
+        if not parts: raise RuntimeError('No key given')
+        *held, key = parts; mask = 0
+        for name in held:
+            if name not in MODIFIERS: raise RuntimeError(f'Unknown modifier: {name}')
+            mask |= MODIFIERS[name]
+        if key in SPECIAL: name, code = SPECIAL[key]
+        elif len(key) == 1: name, code = self.keysym(key), key_codes().get(key, 2)
+        else: raise RuntimeError(f'Unknown key: {key}')
+        self.keymap({code: name}); time.sleep(.03)
+        if mask: self.modifiers(mask)
+        self.tap(code)
+        if mask: self.modifiers(0)
+        time.sleep(.05)
+
+# ---- Desktop ---------------------------------------------------------------------------
+def hypr(*args): return subprocess.run(['hyprctl', *args], capture_output=True, text=True, timeout=5).stdout
+def dispatch(call):
+    out = hypr('eval', f'hl.dispatch({call})').strip()
+    if out != 'ok': raise RuntimeError(out or 'Hyprland did not answer')
+def screen(name=None):
+    monitors = json.loads(hypr('-j', 'monitors'))
+    m = next((m for m in monitors if m['name'] == name), None) if name else next((m for m in monitors if m['focused']), monitors[0])
+    if not m: raise RuntimeError('Unknown screen: '+name)
+    size = (m['height'], m['width']) if m['transform'] % 2 else (m['width'], m['height'])
+    return dict(name=m['name'], width=round(size[0]/m['scale']), height=round(size[1]/m['scale']), zoom=round(m['scale']*100))
+def address(value):
+    if not re.fullmatch(r'0x[0-9a-f]+', value or ''): raise RuntimeError('Invalid window address; use the windows tool')
+    return value
+def windows():
+    clients = json.loads(hypr('-j', 'clients')); clients.sort(key=lambda c: c['focusHistoryID'])
+    view = clients[0]['workspace']['id'] if clients else None
+    screens = {m['id']: m for m in json.loads(hypr('-j', 'monitors'))}; at = lambda c, i: c['at'][i]-screens.get(c['monitor'], {}).get('xy'[i], 0)
+    return [dict(address=c['address'], app=c['class'], title=c['title'], screen=screens.get(c['monitor'], {}).get('name', ''), x=at(c, 0), y=at(c, 1), width=c['size'][0], height=c['size'][1], focused=c['focusHistoryID'] == 0, on_screen=c['workspace']['id'] == view) for c in clients]
+def shot(a):
+    s = screen(a.get('screen'))
+    png = subprocess.run(['grim', '-s', '1', '-o', s['name'], '-'], capture_output=True, timeout=10, check=True).stdout
+    return [dict(type='image', data=base64.b64encode(png).decode(), mimeType='image/png'), dict(type='text', text=f"{s['name']} {s['width']}x{s['height']} (zoom {s['zoom']}%). Image pixels are the coordinates for click, drag and scroll.")]
+def click(a):
+    p = Pointer(screen(a.get('screen'))); p.move(a['x'], a['y']); time.sleep(.05)
+    for _ in range(max(1, min(3, a.get('count', 1)))): p.button(a.get('button', 'left'), True); time.sleep(.03); p.button(a.get('button', 'left'), False); time.sleep(.05)
+def drag(a):
+    p = Pointer(screen(a.get('screen'))); p.move(a['x'], a['y']); time.sleep(.05); p.button('left', True); time.sleep(.05)
+    try:
+        for i in range(1, 21): p.move(a['x']+(a['to_x']-a['x'])*i/20, a['y']+(a['to_y']-a['y'])*i/20); time.sleep(.015)
+        time.sleep(max(0, min(5000, a.get('hold_ms', 0)))/1000)
+    finally: p.button('left', False)
+def move(a): Pointer(screen(a.get('screen'))).move(a['x'], a['y']); time.sleep(.05)
+def scroll(a): p = Pointer(screen(a.get('screen'))); p.move(a['x'], a['y']); [(p.scroll(1 if a.get('horizontal') else 0, 1 if a['steps'] > 0 else -1), time.sleep(.02)) for _ in range(min(50, abs(a['steps'])))]
+def open_app(a):
+    if not re.fullmatch(r'[\w.+-]+', a['id']): raise RuntimeError('Use the desktop file id, for example org.gnome.DiskUtility')
+    dispatch(f'hl.dsp.exec_cmd("gtk-launch {a["id"]}")')
+def tool_run(command): r = subprocess.run(command, capture_output=True, text=True, timeout=10); return None if r.returncode == 0 else (_ for _ in ()).throw(RuntimeError(r.stderr.strip() or 'Command failed'))
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+N, I, S = dict(type='number'), dict(type='integer'), dict(type='string')
+XY = dict(x=N, y=N, screen=S)
+SIDEBAR = ['toggle', 'url', 'search', 'pane', 'split', 'merge', 'close', 'night', 'settings', 'keys']
+TOOLS = {
+    'screenshot': ('See the screen. Take one before clicking and after acting.', dict(screen=S), [], shot),
+    'windows': ('List open windows with address, position and focus.', {}, [], lambda a: json.dumps(windows(), ensure_ascii=False)),
+    'focus_window': ('Show and focus a window.', dict(address=S), ['address'], lambda a: dispatch(f'hl.dsp.focus({{window="address:{address(a["address"])}"}})')),
+    'close_window': ('Ask a window to close. Unsaved work may be lost: check with the user first.', dict(address=S), ['address'], lambda a: dispatch(f'hl.dsp.window.close({{window="address:{address(a["address"])}"}})')),
+    'click': ('Click at screenshot coordinates.', XY | dict(button=dict(type='string', enum=['left', 'right', 'middle']), count=I), ['x', 'y'], click),
+    'move_mouse': ('Move the pointer, for example to reveal hover controls.', XY, ['x', 'y'], move),
+    'drag': ('Press at x,y, move to to_x,to_y, optionally hold there, then release.', XY | dict(to_x=N, to_y=N, hold_ms=I), ['x', 'y', 'to_x', 'to_y'], drag),
+    'scroll': ('Scroll at a position. Positive steps go down (or right).', XY | dict(steps=I, horizontal=dict(type='boolean')), ['x', 'y', 'steps'], scroll),
+    'type_text': ('Type text in the focused field, any language.', dict(text=S), ['text'], lambda a: Keyboard().type(a['text'])),
+    'press_keys': ('Press a key or shortcut, for example "Return", "ctrl+l", "super+s".', dict(keys=S), ['keys'], lambda a: Keyboard().press(a['keys'])),
+    'open_app': ('Start an installed application by desktop file id.', dict(id=S), ['id'], open_app),
+    'zoom': ('Set the screen zoom in percent (100, 125, 150…).', dict(percent=I, screen=S), ['percent'], lambda a: tool_run([HERE+'/vanta-zoom', 'set', str(int(a['percent']))]+([a['screen']] if a.get('screen') else []))),
+    'sidebar': ('Trigger a Vanta sidebar action.', dict(action=dict(type='string', enum=SIDEBAR)), ['action'], lambda a: tool_run([HERE+'/vanta-bar', a['action']]) if a['action'] in SIDEBAR else None),
+}
+
+def call(name, arguments):
+    try:
+        if name not in TOOLS: raise RuntimeError('Unknown tool: '+str(name))
+        missing = [k for k in TOOLS[name][2] if k not in arguments]
+        if missing: raise RuntimeError('Missing: '+', '.join(missing))
+        result = TOOLS[name][3](arguments)
+        return dict(content=result if isinstance(result, list) else [dict(type='text', text=result or 'ok')])
+    except Exception as e:  # The model gets the reason instead of a dead server.
+        return dict(content=[dict(type='text', text=f'{type(e).__name__}: {e}')], isError=True)
+
+def answer(message):
+    method, params = message.get('method'), message.get('params') or {}
+    if method == 'initialize': return dict(protocolVersion=params.get('protocolVersion', '2025-06-18'), capabilities=dict(tools={}), serverInfo=dict(name='vanta-desktop', version='1.0.0'),
+        instructions='Controls the real desktop of the user. Look with screenshot first, act, then look again. One window fills the screen; the left sidebar lists everything open.')
+    if method == 'ping': return {}
+    if method == 'tools/list': return dict(tools=[dict(name=n, description=d, inputSchema=dict(type='object', properties=p, required=r)) for n, (d, p, r, _) in TOOLS.items()])
+    if method == 'tools/call': return call(params.get('name'), params.get('arguments') or {})
+    return None
+
+def serve():
+    for line in sys.stdin:
+        try: message = json.loads(line)
+        except ValueError: continue
+        if not isinstance(message, dict) or 'id' not in message: continue
+        result = answer(message)
+        reply = dict(jsonrpc='2.0', id=message['id'], **(dict(result=result) if result is not None else dict(error=dict(code=-32601, message='Method not found'))))
+        print(json.dumps(reply, ensure_ascii=False), flush=True)
+
+if __name__ == '__main__':
+    if sys.argv[1:2] == ['call'] and len(sys.argv) in (3, 4):
+        out = call(sys.argv[2], json.loads(sys.argv[3]) if len(sys.argv) == 4 else {})
+        for c in out['content']: print(c.get('text') or f'<{c["mimeType"]}, {len(c["data"])} base64>')
+        sys.exit(1 if out.get('isError') else 0)
+    if sys.argv[1:]: sys.exit(__doc__)
+    serve()

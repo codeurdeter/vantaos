@@ -1,15 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# Use the upstream power-profile provider; do not install competing daemons.
+# TuneD (tuned-ppd) answers the standard power-profiles D-Bus API; no extra daemon or CLI needed.
+api=(org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles org.freedesktop.UPower.PowerProfiles)
 case "${1:-}" in
-  get|list) ;;
-  set) case "${2:-}" in power-saver|balanced|performance) ;; *) exit 2;; esac ;;
-  *) exit 2;;
+  get) busctl --json=short get-property "${api[@]}" ActiveProfile | jq -r .data ;;
+  list) busctl --json=short get-property "${api[@]}" Profiles | jq -r '.data[].Profile.data' ;;
+  set)
+    case "${2:-}" in power-saver|balanced|performance) ;; *) exit 2;; esac
+    busctl set-property "${api[@]}" ActiveProfile s "$2" ;;
+  *) exit 2 ;;
 esac
-if command -v powerprofilesctl >/dev/null && powerprofilesctl get >/dev/null 2>&1; then
-  exec powerprofilesctl "$@"
-elif command -v tlpctl >/dev/null; then
-  exec tlpctl "$@"
-else
-  echo 'No supported power profile provider.' >&2; exit 1
-fi

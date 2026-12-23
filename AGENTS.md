@@ -27,6 +27,10 @@ Optimize for responsiveness on modest laptop hardware: event-driven updates, deb
 
 The personal profile also provides app launchers/favorites, workspaces, sound and mic, brightness, night light, power profiles, network and capture controls. Reuse existing Wayblue tools where sensible rather than installing redundant desktop components. Check all keyboard and media keys; keep a reliable terminal and a way to restore the normal desktop.
 
+Interface decisions made with the owner (December 2026): flat, English, no rounded corners or button effects, no wasted pixels. One view fills the screen; side by side only on request. No row of application icons: "Open" (Super) lists applications by use, tabs, commands and searches. Settings live in a drawer at the bottom of the bar, rare ones under "More". Notifications never cover the screen: they take a place in the bar. A pin belongs to its tab, not to an address. When speed and memory conflict, speed wins.
+
+Work on the running desktop with `vanta-dev on` (sources used directly), but try changes in a nested Hyprland first: a saved file changes the owner's screen at once. `vanta-dev install` runs tools/update.sh to install the sources (extension, policies, scripts).
+
 ## Personal workstation requirements
 
 - French AZERTY; Caps Lock becomes an additional Ctrl in the graphical session (normal Ctrl stays unchanged). Verify the login screen, touchpad, audio, Wi-Fi, Bluetooth, brightness, suspend/resume and external screens on the Dell.

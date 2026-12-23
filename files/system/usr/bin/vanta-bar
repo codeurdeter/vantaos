@@ -1,11 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
-export VANTA_PERSONAL_PROFILE=1
-export VANTA_APPS_JSON="$(cat /etc/vanta/apps.json)"
+# Live mode (vanta-dev on) runs the source folders instead of the installed copies.
+etc=/etc/vanta app=/usr/local/share/vanta live=${XDG_CONFIG_HOME:-$HOME/.config}/vanta/dev
+if [[ -f $live ]] && mapfile -t sources < "$live" && [[ -f ${sources[0]:-}/files/system/etc/vanta/apps.json && -f ${sources[1]:-}/linux/start.sh ]]; then
+  etc=${sources[0]}/files/system/etc/vanta app=${sources[1]}
+fi
+export VANTA_PERSONAL_PROFILE=1 QS_ICON_THEME=${QS_ICON_THEME:-Papirus}
+export VANTA_APPS_JSON="$(cat "$etc/apps.json")"
 export VANTA_CHROME_BIN=vanta-chrome
 export VANTA_BRIDGE_ROOT=/usr/local/share/vanta-tab-bridge
 case "${1:-}" in
-  "") exec /usr/local/share/vanta/linux/start.sh ;;
-  toggle|url|night|pane|merge|search) exec /usr/local/share/vanta/linux/control.sh "$1" ;;
+  "")
+    # Keep exactly one sidebar alive for the whole session: it comes back by itself after a crash.
+    exec 9>"$XDG_RUNTIME_DIR/vanta-bar-${HYPRLAND_INSTANCE_SIGNATURE:?Start inside Hyprland}.lock"
+    flock -n 9 || exit 0
+    while hyprctl version >/dev/null 2>&1; do "$app/linux/start.sh" 9>&- || true; sleep .5; done ;;
+  toggle|url|night|pane|merge|search|split|close|settings|keys) exec "$app/linux/control.sh" "$1" ;;
   *) exit 2 ;;
 esac

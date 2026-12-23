@@ -1,35 +1,144 @@
+-- VantaOS desktop. One thing at a time: every window gets its own full-size view and the
+-- sidebar switches between them. Side by side only happens on request (Super+S / Super+T).
+
+local settings = (os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.config")) .. "/vanta/"
+
+-- Live mode (vanta-dev on): commands come from the source folders named in this file.
+local dev = io.open(settings .. "dev")
+if dev then
+    local system = dev:read("l")
+    dev:close()
+    if system then
+        local bin = system .. "/files/system/usr/bin"
+        local path = os.getenv("PATH") or "/usr/local/bin:/usr/bin"
+        if path:sub(1, #bin + 1) ~= bin .. ":" then hl.env("PATH", bin .. ":" .. path) end
+    end
+end
+
+-- Screen zoom chosen in the sidebar, one "output scale" pair per line (see vanta-zoom).
 hl.monitor({output = "", mode = "preferred", position = "auto", scale = 1})
+local zoom = io.open(settings .. "scale.conf")
+if zoom then
+    for line in zoom:lines() do
+        local output, scale = line:match("^([%w%-_%.]+)%s+([%d%.]+)$")
+        if output and tonumber(scale) then hl.monitor({output = output, mode = "preferred", position = "auto", scale = tonumber(scale)}) end
+    end
+    zoom:close()
+end
+
 hl.config({
-    general = { gaps_in = 0, gaps_out = 0, border_size = 0, layout = "dwindle" },
+    general = { gaps_in = 0, gaps_out = 0, border_size = 0, layout = "master" },
+    -- First window on the left, every later one on the right, wherever the mouse is.
+    master = { mfact = 0.5, new_status = "slave", new_on_top = false, orientation = "left", drop_at_cursor = false },
     decoration = { rounding = 0, blur = {enabled = false}, shadow = {enabled = false} },
     animations = {enabled = false},
-    misc = {vfr = true, disable_hyprland_logo = true, force_default_wallpaper = 0, background_color = "rgb(0b0b0e)"},
-    input = {kb_layout = "fr", kb_options = "ctrl:nocaps", touchpad = {tap_to_click = true, natural_scroll = true, disable_while_typing = true}},
+    -- The pointer stays where the hand left it when the view changes.
+    cursor = {no_warps = true},
+    -- Any zoom value is allowed, not only those giving whole logical pixels.
+    debug = {disable_scale_checks = true},
+    misc = {disable_hyprland_logo = true, disable_splash_rendering = true, force_default_wallpaper = 0, background_color = "rgb(0b0b0e)"},
+    -- follow_mouse 2: scrolling works under the pointer, typing only moves on click.
+    input = {kb_layout = "fr", kb_options = "ctrl:nocaps", follow_mouse = 2, touchpad = {tap_to_click = true, natural_scroll = true, disable_while_typing = true}},
 })
-hl.window_rule({name="vanta-chrome", match={class="^(google-chrome|google-chrome-stable)$", initial_title=".*Google Chrome.*"}, tile=true, fullscreen_state="0 2"})
+
+-- Dialogs and floating video stay above the current view.
+hl.window_rule({name="vanta-own-view", match={class="negative:.*xfce-polkit.*",initial_title="negative:^(Open File|Save File|Ouvrir|Enregistrer.*|Sign in.*|Picture.in.[Pp]icture|Incrustation vidéo|Image dans l.image)$",float=false}, workspace="emptynm"})
+hl.window_rule({name="vanta-chrome", match={class="^(google-chrome|google-chrome-stable)$", initial_title=".*Google Chrome.*"}, tile=true, fullscreen_state="0 2", focus_on_activate=true})
+hl.window_rule({name="vanta-video", match={initial_title="^(Picture.in.[Pp]icture|Incrustation vidéo|Image dans l.image)$"}, float=true, pin=true, size="480 270", move="monitor_w-500 monitor_h-290"})
 hl.window_rule({name="vanta-dialogs",match={initial_title="^(Open File|Save File|Ouvrir|Enregistrer.*|Sign in.*)$"},float=true,center=true})
-local function exec(key,command) hl.bind(key,hl.dsp.exec_cmd(command)) end
+
+hl.window_rule({name="vanta-password", match={class="^(.*[Xx]fce-polkit.*)$"}, float=true, center=true, stay_focused=true})
+-- A page taken out of its Chrome window does not always get the client state from the rule.
+hl.on("window.open", function(w)
+    if w.class:match("^google%-chrome") and not w.floating and w.fullscreen_client ~= 2 then
+        hl.dispatch(hl.dsp.window.fullscreen_state({internal = 0, client = 2, action = "set", window = "address:" .. w.address}))
+    end
+end)
+-- Closing the last window of a view returns to the previous one instead of an empty screen.
+hl.on("window.destroy", function()
+    local view = hl.get_active_workspace()
+    if not view or view.special or view.windows > 0 then return end
+    local previous
+    for _, w in ipairs(hl.get_windows()) do
+        if w.mapped and w.workspace and not w.workspace.special and (not previous or w.focus_history_id < previous.focus_history_id) then previous = w end
+    end
+    if previous then hl.dispatch(hl.dsp.focus({window = "address:" .. previous.address})) end
+end)
+
+local function exec(key,command,opts) hl.bind(key,hl.dsp.exec_cmd(command),opts) end
 hl.on("hyprland.start",function() hl.exec_cmd("vanta-session-start") end)
-exec("SUPER + B","vanta-bar toggle")
-exec("SUPER + L","vanta-bar url")
-exec("SUPER + N","vanta-bar night")
-exec("SUPER + Return","vanta-foot")
-hl.bind("SUPER + F",hl.dsp.window.fullscreen({mode="maximized",action="toggle"}))
-hl.bind("SUPER + SHIFT + F",hl.dsp.window.fullscreen_state({internal=0,client=2,action="set"}))
-exec("SUPER + T","vanta-bar pane")
-exec("SUPER + Space","vanta-bar search")
-exec("SUPER + SHIFT + T","vanta-bar merge")
-for key,dir in pairs({Left="l",Right="r",Up="u",Down="d"}) do
-    hl.bind("SUPER + "..key,hl.dsp.focus({direction=dir}))
-    hl.bind("SUPER + SHIFT + "..key,hl.dsp.window.move({direction=dir}))
+-- Shortcuts. A description makes the shortcut appear in the help page (Super+F1).
+-- Actions of the sidebar go to it directly, without starting a command.
+local function bar(key,action,description,opts)
+    opts = opts or {}; opts.description = description
+    hl.bind(key,hl.dsp.global("vanta:"..action),opts)
 end
-hl.bind("SUPER + Tab",hl.dsp.focus({last=true}))
-exec("SUPER + Q","vanta-close")
+local function app(key,command,description) exec(key,command,{description=description}) end
+
+-- Open and close
+-- The Windows key alone, or with Space or D.
+bar("SUPER + Super_L","super",nil,{release=true})
+bar("SUPER + Space","open","Open")
+bar("SUPER + D","open")
+app("SUPER + Return","vanta-foot","Terminal")
+app("SUPER + E","pcmanfm","Files")
+bar("SUPER + L","address","Edit the address")
+bar("SUPER + V","clipboard","Clipboard")
+bar("SUPER + A","notes","Notifications")
+app("SUPER + Q","vanta-close","Close")
+exec("ALT + F4","vanta-close")
+
+-- The open pages are a vertical list: up and down follow it, numbers go straight to a row.
+bar("SUPER + Up","previous","Next tab",{repeating=true})
+bar("SUPER + Down","next","Next tab",{repeating=true})
+-- Key positions of the digit row, so that Shift is not needed on AZERTY.
+for n = 1,9 do bar("SUPER + code:"..(9+n),"row"..n,"Go to tab") end
+hl.bind("SUPER + Tab",hl.dsp.focus({last=true}),{description="Last tab"})
+hl.bind("ALT + Tab",hl.dsp.focus({last=true}))
+bar("SUPER + SHIFT + Up","up","Move the tab",{repeating=true})
+bar("SUPER + SHIFT + Down","down","Move the tab",{repeating=true})
+
+-- Side by side: left and right
+bar("SUPER + S","split","Side by side")
+bar("SUPER + T","pane","New page on the right")
+hl.bind("SUPER + Left",hl.dsp.focus({direction="l"}),{description="Other side"})
+hl.bind("SUPER + Right",hl.dsp.focus({direction="r"}),{description="Other side"})
+hl.bind("SUPER + SHIFT + Left",hl.dsp.window.swap({direction="l"}),{description="Swap sides"})
+hl.bind("SUPER + SHIFT + Right",hl.dsp.window.swap({direction="r"}),{description="Swap sides"})
+bar("SUPER + CTRL + Left","narrower","Resize",{repeating=true})
+bar("SUPER + CTRL + Right","wider","Resize",{repeating=true})
+bar("SUPER + SHIFT + T","merge","Gather all tabs")
+
+-- Screen and sidebar
+bar("SUPER + B","bar","Fold the bar")
+bar("SUPER + I","settings","Settings")
+bar("SUPER + N","night","Night light")
+bar("SUPER + F1","keys","This help")
+hl.bind("SUPER + F",hl.dsp.window.fullscreen({mode="maximized",action="toggle"}))
+-- F11: the whole screen, without the sidebar; again to come back. Chrome never sees the key,
+-- otherwise it would bring its own tab strip back.
+hl.bind("F11",function()
+    local w = hl.get_active_window()
+    if not w then return end
+    local on = w.fullscreen == 0
+    local chrome = w.class:match("^google%-chrome") ~= nil
+    hl.dispatch(hl.dsp.window.fullscreen_state({internal = on and 2 or 0, client = (on or chrome) and 2 or 0, action = "set"}))
+end,{description="Full screen"})
+hl.bind("SUPER + SHIFT + F",hl.dsp.window.fullscreen_state({internal=0,client=2,action="set"}))
+hl.gesture({fingers=3,direction="horizontal",action="workspace"})
+-- Screen zoom: the three keys after 9 ("à" 100 %, ")" smaller, "=" larger), or the numeric keypad.
+exec("SUPER + code:21","vanta-zoom in",{repeating=true,description="Zoom in"})
+exec("SUPER + code:20","vanta-zoom out",{repeating=true,description="Zoom out"})
+exec("SUPER + code:19","vanta-zoom set 100",{description="Zoom 100 %"})
+exec("SUPER + KP_Add","vanta-zoom in",{repeating=true})
+exec("SUPER + KP_Subtract","vanta-zoom out",{repeating=true})
+exec("SUPER + KP_0","vanta-zoom set 100")
 for key,command in pairs({W="vanta-waydroid",S="vanta-app-steam",L="vanta-app-lutris",G="vanta-app-godot4",B="vanta-app-blender",K="vanta-app-kdenlive"}) do exec("SUPER + SHIFT + "..key,command) end
-exec("XF86AudioRaiseVolume","wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+")
-exec("XF86AudioLowerVolume","wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-")
-exec("XF86AudioMute","wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle")
-exec("XF86AudioMicMute","wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle")
-exec("XF86MonBrightnessUp","brightnessctl set +5%")
-exec("XF86MonBrightnessDown","brightnessctl set 5%-")
-exec("Print","vanta-shot area")
+exec("XF86AudioRaiseVolume","wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+",{repeating=true,locked=true})
+exec("XF86AudioLowerVolume","wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-",{repeating=true,locked=true})
+exec("XF86AudioMute","wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",{locked=true})
+exec("XF86AudioMicMute","wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",{locked=true})
+exec("XF86MonBrightnessUp","brightnessctl set +5%",{repeating=true,locked=true})
+exec("XF86MonBrightnessDown","brightnessctl set 5%-",{repeating=true,locked=true})
+exec("Print","vanta-shot area",{description="Capture an area"})
+exec("SHIFT + Print","vanta-shot full",{description="Capture the screen"})

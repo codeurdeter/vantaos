@@ -111,7 +111,8 @@ user_wants="$user_unit_dir/default.target.wants"
 state_dir="$TARGET_HOME/.local/state/vantaos"
 
 install -D -o root -g root -m 0755 "$ROOT/tools/installer-user-setup.sh" /usr/local/libexec/vantaos-user-setup
-install -d -o "$TARGET_USER" -g "$group" -m 0755 "$user_wants" "$state_dir"
+# install -d only gives the last directory to the user, so name every level.
+install -d -o "$TARGET_USER" -g "$group" -m 0755 "$TARGET_HOME/.config" "$TARGET_HOME/.config/systemd" "$user_unit_dir" "$user_wants" "$TARGET_HOME/.local" "$TARGET_HOME/.local/state" "$state_dir"
 install -o root -g root -m 0644 "$ROOT/tools/systemd/vantaos-first-login.service" "$user_unit_dir/vantaos-first-login.service"
 ln -sfn ../vantaos-first-login.service "$user_wants/vantaos-first-login.service"
 chown "$TARGET_USER:$group" "$user_unit_dir/vantaos-first-login.service"

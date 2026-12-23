@@ -1,2 +1,2 @@
-#!/bin/bash
-exec python3 /usr/share/vanta-bar/status.py "$@"
+#!/usr/bin/env bash
+exec python3 "$(dirname "$(readlink -f "$0")")/../share/vanta-bar/status.py" "$@"

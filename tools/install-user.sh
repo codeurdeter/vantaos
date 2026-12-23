@@ -14,8 +14,10 @@ save() {
     cp -a -- "$target" "$backup/$relative"
   fi
 }
-put() { save "$2"; install -Dm644 "$1" "$2"; }
-put /etc/vanta/hyprland.lua "$config/hypr/hyprland.lua"
+# Leave identical files alone: rewriting hyprland.lua reloads the whole desktop.
+put() { cmp -s "$1" "$2" && return 0; save "$2"; install -Dm644 "$1" "$2"; }
+# Live mode (vanta-dev on) links this file to the sources; keep it.
+[[ -f "$config/vanta/dev" ]] || put /etc/vanta/hyprland.lua "$config/hypr/hyprland.lua"
 # Legacy configs can coexist; explicit Lua config is used by supported Hyprland.
 # Do not delete the original session or personal data.
 for f in user-dirs.conf user-dirs.dirs; do save "$config/$f"; done

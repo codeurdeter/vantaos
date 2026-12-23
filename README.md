@@ -52,6 +52,44 @@ journalctl -fu vantaos-installer-resume.service
 
 L'installation est prévue pour Fedora 44 uniquement, conformément à `wayblue.lock` et à la recette Wayblue Hyprland. Elle refuse les autres versions majeures au lieu de tenter un rebase risqué. Les configurations utilisateur et système remplacées sont sauvegardées avant modification.
 
+## Using the desktop
+
+One page or application fills the screen; the bar on the left switches between them. Side by side only happens on request, and the new view always comes on the right. `Super` alone opens the list of applications, tabs, addresses and searches; the most used applications come first. `Super+F1` lists every shortcut, read from the running configuration.
+
+| Action | How |
+| --- | --- |
+| Open anything | `Super`, `Super+Space` or `Super+D`, then type; Enter takes the marked row |
+| Next or previous tab, tab number | `Super+Down`, `Super+Up`, `Super+1` to `Super+9` |
+| Show side by side | Drag a row onto another and hold half a second, or `Super+S` |
+| Change side, swap, resize | `Super+Left/Right`, with `Shift`, with `Ctrl`; or drag the border (snaps to 1/4, 1/3, 1/2, 2/3, 3/4) |
+| Move a row | Drag it, or `Super+Shift+Up/Down` |
+| Close | Cross on the row, or `Super+Q` |
+| Address | `Super+L` |
+| Clipboard history | `Super+V`: choosing an entry pastes it. Kept in memory only, never what a password manager copies |
+| Notifications | Shown inside the bar for a few seconds, then behind the bell (`Super+A`) |
+| Settings | Arrow at the bottom, or `Super+I`; the rare ones under "More" or by name in the list |
+| Date | Click it: day, date, year, seconds, 12/24 h, own day names, or any Qt date format |
+| Screen zoom | Settings (50 to 250 %), or `Super` with the `)`, `=` and `à` keys |
+| Full screen without the bar | `F11` |
+
+A pin belongs to its tab wherever that tab goes. Right-click a pin to go back to its first page.
+
+## Live changes
+
+```bash
+vanta-dev on        # the desktop runs from ~/vantaos and ~/projects/vanta: saving a file is enough
+vanta-dev off       # back to the installed version
+vanta-dev install   # install the sources on this machine (password); needed for the Chrome extension
+```
+
+## Control by Claude (MCP)
+
+`vanta-mcp` is a local MCP server without dependencies: screenshots, windows, mouse, keyboard, zoom, bar. It gives Claude full control of the session.
+
+```bash
+claude mcp add --scope user vanta-desktop -- /usr/local/bin/vanta-mcp
+```
+
 ## Logiciels
 
 ### Fournis par Wayblue
@@ -195,21 +233,7 @@ Ne pas écrire dans drive si le montage n'est pas actif. Les identifiants rclone
 
 ## Utilisation
 
-### Onglets en mosaïque (expérimental)
-
-VantaBar liste les onglets de toutes les fenêtres Chrome normales. Un clic sélectionne la page et sa fenêtre ; la barre d'adresse et les commandes arrière/avant/recharger ciblent la dernière fenêtre Chrome active. Le bouton `+` ouvre un onglet classique, `⊞` un nouveau panneau, `▥` (ou clic droit sur un onglet) détache un onglet existant sans rouvrir son URL, et `⊟` regroupe les fenêtres Chrome dans la dernière fenêtre active. Les panneaux sont des fenêtres natives, assemblées par le layout Dwindle de Hyprland, sans iframe ni nouveau moteur web. Les fenêtres d'autres applications peuvent partager la mosaïque. Le mode plein écran client `0 2` de Hyprland vise à masquer l'interface Chrome sans prendre la surface réservée par VantaBar. `Super+T` crée un panneau ; `Super+Maj+T` regroupe les onglets ; `Super+flèches` déplace le focus et `Super+Maj+flèches` déplace les fenêtres. `Super+F` maximise dans la zone de travail. Le comportement réel de Chrome/Wayland, les limites de redimensionnement et la fluidité restent à tester sur Wayblue. Le regroupement concerne toutes les fenêtres Chrome normales, y compris celles d'autres workspaces.
-
-
-VantaBar gère les onglets Chrome, les raccourcis d'applications, la luminosité, la température de couleur, l'audio, les profils d'énergie et les captures.
-
-| Raccourci | Action |
-| --- | --- |
-| Super + B | Déployer/réduire VantaBar |
-| Super + L | Adresse/recherche |
-| Super + N | Éclairage nocturne |
-| Super + Entrée | Terminal |
-| Super + F | Maximiser dans la zone de travail |
-| Impr. écran | Capture de zone |
+Les gestes et raccourcis du bureau sont décrits dans [Using the desktop](#using-the-desktop).
 
 Waydroid nécessite une initialisation séparée via `vanta-waydroid` et un noyau compatible. Tailscale est activé mais nécessite une connexion. SSH, hibernation, pare-feu et gestionnaire de connexion restent sous le contrôle du système amont.
 

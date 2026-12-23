@@ -1,6 +1,9 @@
 [Unit]
 Description=Finish VantaOS user configuration after system installation
 ConditionPathExists=%h/.local/state/vantaos/root-install-complete
+# Give up after a few failures instead of retrying every minute forever.
+StartLimitIntervalSec=1h
+StartLimitBurst=5
 
 [Service]
 Type=oneshot

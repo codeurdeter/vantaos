@@ -66,6 +66,8 @@ cp -a "$stage/." /usr/local/share/vanta-tab-bridge/
 policy=/etc/opt/chrome/policies/managed/vanta-os.json
 save "$policy"
 install -Dm644 "$stage/policy.json" "$policy"
+# Chrome stays ready in the background when its last window is closed.
+install -Dm644 "$src/etc/opt/chrome/policies/managed/vanta-chrome.json" /etc/opt/chrome/policies/managed/vanta-chrome.json
 # French AZERTY for the login screen and consoles; Hyprland also sets ctrl:nocaps.
 save /etc/X11/xorg.conf.d/00-keyboard.conf
 save /etc/vconsole.conf
