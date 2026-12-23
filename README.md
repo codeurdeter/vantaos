@@ -18,28 +18,35 @@ Configuration personnelle de Wayblue Hyprland : un bureau minimaliste orienté n
 
 Depuis un terminal de Sway Atomic :
 
-`bash
+```bash
 git clone https://github.com/codeurdeter/vantaos.git
 cd vantaos
 ./install.sh
-`
+```
 
-Le même script reprend automatiquement à la bonne étape selon le système actuellement démarré :
+C'est la seule commande à lancer. L'installateur installe un service systemd qui poursuit automatiquement le travail après chaque redémarrage :
 
 1. Passage de Sway Atomic à Wayblue Hyprland.
 2. Activation de l'image Wayblue signée.
 3. Installation des dépendances RPM.
-4. Installation de Vanta, des applications Flatpak et de la configuration VantaOS.
+4. Installation système de VantaOS.
+5. Installation de la configuration utilisateur et des applications Flatpak à l'ouverture de session.
 
-Après chaque redémarrage, reconnecte-toi, ouvre un terminal, retourne dans `~/vantaos` et relance `./install.sh`. Wayblue demande deux redémarrages ; l'installation des paquets RPM peut en demander un troisième.
+**Tu n'as pas à relancer `./install.sh après les redémarrages.** Le PC redémarre automatiquement lorsque rpm-ostree prépare une nouvelle génération. La dernière étape utilisateur se lance automatiquement à la prochaine ouverture de session.
 
 Pour vérifier l'étape suivante sans rien modifier :
 
-`bash
+```bash
 ./install.sh --check
-`
+```
 
-L'installation est prévue pour Fedora 44 uniquement, conformément à la version indiquée dans `wayblue.lock et à la recette Wayblue Hyprland. Elle refuse les autres versions majeures au lieu de tenter un rebase risqué. Les configurations utilisateur et système remplacées sont sauvegardées avant modification.
+Pour suivre l'installation :
+
+```bash
+journalctl -fu vantaos-installer-resume.service
+```
+
+L'installation est prévue pour Fedora 44 uniquement, conformément à `wayblue.lock et à la recette Wayblue Hyprland. Elle refuse les autres versions majeures au lieu de tenter un rebase risqué. Les configurations utilisateur et système remplacées sont sauvegardées avant modification.
 
 ## Logiciels
 
@@ -95,7 +102,7 @@ Le script ne réinstalle pas les RPM déjà présents. Il n'ajoute ni Firefox, n
 | iOS / iPadOS / macOS / watchOS / tvOS | Édition de code sous Linux ; compilation Xcode sur un Mac. OSX-KVM est réservé à un hôte Apple compatible et reste expérimental ; pas pris en charge sur le Dell |
 | Multiplateforme | Godot, Flutter/Dart, Node.js/TypeScript via projets, Podman, Git et GitHub CLI |
 
-Les compilateurs et utilitaires RPM figurent dans `packages/development.txt`. Installer cette couche séparément si l'installation desktop est déjà terminée :
+Les compilateurs et utilitaires RPM figurent dans `packages/development.txt` et sont installés par `./install.sh`. Sur un système Wayblue déjà configuré, tu peux aussi ajouter uniquement cette couche :
 
 ```bash
 ./dev/install-native.sh
