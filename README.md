@@ -16,11 +16,13 @@ Télécharge l'ISO Fedora Sway Atomic 44 archivée (ancien nom du spin : Sericea
 - [Répertoire miroir de Fedora 44](https://fedora.c3sl.ufpr.br/linux/releases/44/Sericea/x86_64/iso/)
 - [Recette Wayblue Hyprland — version Fedora utilisée](https://github.com/wayblueorg/wayblue/blob/live/recipes/recipe-hyprland.yml)
 
-Vérifie l'ISO avec le fichier CHECKSUM signé fourni par Fedora. Le SHA-256 publié pour cette ISO est `acc7de2abc966a3a934a2aaff77f0dec76a2550019b0183bd0be001e3160cdf0` :
+Vérifie l'ISO en comparant son SHA-256 à la somme publiée par Fedora :
 
 ```bash
-sha256sum Fedora-Sericea-ostree-x86_64-44-1.7.iso
+echo 'acc7de2abc966a3a934a2aaff77f0dec76a2550019b0183bd0be001e3160cdf0  Fedora-Sericea-ostree-x86_64-44-1.7.iso' | sha256sum -c -
 ```
+
+Pour une vérification complète de la chaîne de confiance, télécharge aussi le fichier `Fedora-Sericea-44-1.7-x86_64-CHECKSUM` et les certificats OpenPGP Fedora depuis le répertoire officiel, puis vérifie la signature avec `gpgv` avant d'utiliser la somme.
 
 Crée une clé USB bootable avec Fedora Media Writer ou un outil équivalent, démarre le PC dessus et installe Fedora Sway Atomic 44. **Sauvegarde tes données avant : l'installation peut effacer le disque.** Connecte-toi à Internet après l'installation.
 

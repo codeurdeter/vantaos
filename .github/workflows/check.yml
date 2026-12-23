@@ -14,4 +14,5 @@ jobs:
           python3 -m compileall -q dev
           python3 tests/test_android_catalog.py
           grep -Ex '[0-9a-f]{40}' vanta.lock
+          grep -Ex '44' wayblue.lock
           test ! -e files/system/usr/share/vanta-tab-bridge-src
