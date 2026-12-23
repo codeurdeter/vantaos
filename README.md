@@ -4,6 +4,10 @@ Configuration personnelle de Wayblue Hyprland : un bureau minimaliste orienté n
 
 **Pas d'image système personnalisée, pas de serveur de compilation, pas de secrets GitHub.** L'application [Vanta](https://github.com/codeurdeter/vanta) est développée séparément ; `vanta.lock` fixe la révision utilisée par cette configuration.
 
+## Objectif et reprise par un agent local
+
+Le document [AGENTS.md](AGENTS.md) décrit la vision complète, les exigences personnelles, les limites actuelles et la méthode de validation sur le Dell Latitude 5400. C'est le point de départ pour tout agent qui reprend le développement ou la configuration sur la machine. Le README présente l'installation et les fonctions prévues ; leur état réel doit être vérifié sur le système en cours d'exécution.
+
 ## Installation
 
 ### Prérequis

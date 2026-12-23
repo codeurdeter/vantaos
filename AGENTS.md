@@ -1,0 +1,82 @@
+# VantaOS — project brief and instructions for local coding agents
+
+## Mission
+
+Continue the owner's personal Linux desktop configuration on the actual Dell Latitude 5400 (Intel graphics). VantaOS is a configuration layer on Fedora Atomic / Wayblue Hyprland, NOT a new distribution or a custom system image. The end result should feel like a cohesive, minimal, fast, browser-first operating system, suitable for everyday use, software development, games and creative work.
+
+The owner wants working software on the machine, not just instructions, mockups or CI success. Inspect the live system, implement changes in the correct repository, test them in the running session and report what actually works. Prefer small, reversible changes with measurable results. Explain important limitations in plain language. The owner prefers French in conversation.
+
+## Architecture and repository boundaries
+
+- VantaOS: https://github.com/codeurdeter/vantaos — this repository owns the Wayblue configuration, installation, packages, desktop integration, hardware settings and developer tooling.
+- Vanta: https://github.com/codeurdeter/vanta — independent cross-platform Chrome workspace application. Generic sidebar, tab/window management, Chrome extension, local bridge and tiling integration belong here. Linux implementation uses Hyprland + Quickshell/QML; Windows WPF prototype is separate and experimental.
+- The old repository codeurdeter/ventaos (with an e) is historical. Do not develop there.
+- vanta.lock pins the exact Vanta revision integrated in VantaOS. Update it deliberately after testing a new Vanta commit; do not maintain two competing copies of the application.
+- wayblue.lock currently targets Fedora 44. Use official upstream Wayblue Hyprland, not an independently built image. Fedora/Wayblue retain responsibility for the base OS, kernel, graphics, security updates, display manager and power management.
+- No custom ISO, Containerfile/bootc build pipeline, custom registry, remote build infrastructure or CI secrets for OS construction. CI is for source checks; it is not proof of working hardware.
+
+## Desired desktop experience
+
+The central interface is VantaBar, a narrow, collapsible, left-side sidebar that manages normal Chrome tabs across native browser windows and exposes desktop controls. Chrome is the actual Google Chrome installation; do not build a browser, embed websites in a webview/iframe, or reopen a page just to move its tab.
+
+The goal is a single unified workspace: tabs are selected through the sidebar; an existing tab can be detached into its own native window and tiled by Hyprland; windows can be merged back without losing page state. Other native apps can tile alongside Chrome. Preserve browser profiles, sessions, logins, downloads, tab history, pins and groups. Private/incognito windows must remain private. Favor native Chrome APIs and stable compositor APIs over simulated clicks and fragile window hacks.
+
+Chrome should occupy the available tiled area, with redundant browser chrome hidden if the installed Hyprland/Chrome versions support client-only fullscreen reliably. VantaBar must reserve its screen area and remain usable. Do not break dialogs, file pickers, sign-in, fullscreen media, window focus or escape paths. Verify actual behavior before declaring this achieved; Windows parity is a separate longer-term goal.
+
+Optimize for responsiveness on modest laptop hardware: event-driven updates, debounced snapshots, virtualized lists, small cached/asynchronous favicons and low idle CPU/GPU usage. Avoid heavy animations, effects, busy polling and unnecessary background processes. The owner values fluidity more than minimizing code size. Use actual measurements when claiming performance.
+
+The personal profile also provides app launchers/favorites, workspaces, sound and mic, brightness, night light, power profiles, network and capture controls. Reuse existing Wayblue tools where sensible rather than installing redundant desktop components. Check all keyboard and media keys; keep a reliable terminal and a way to restore the normal desktop.
+
+## Personal workstation requirements
+
+- French AZERTY; Caps Lock becomes an additional Ctrl in the graphical session (normal Ctrl stays unchanged). Verify the login screen, touchpad, audio, Wi-Fi, Bluetooth, brightness, suspend/resume and external screens on the Dell.
+- Keep TuneD/tuned-ppd from Wayblue. Do not install competing TLP or power-profiles-daemon. Preserve upstream defaults unless measurements justify a change.
+- Desired visible HOME directories: ~/downloads, ~/media, ~/projects and ~/drive. Media is flat: screenshots, recordings, photos, music and videos directly in ~/media, not generated subdirectories. Keep projects strictly local; never sync them to Google Drive. Do not delete or relocate existing user files or directories without explicit approval.
+- Google Drive via rclone remote named google mounted at ~/drive. Authenticate interactively; never write into the unmounted mountpoint as if it were the cloud. Keep tokens local. Tailscale is installed but account authentication and access rules are the owner's choice.
+- Native Google Chrome, VS Code, Git and rootless Podman/Compose. Creative apps: Godot, Blender, Kdenlive, OBS, GIMP, Krita, Audacity, Inkscape. Games: Steam, Lutris, Gamescope, MangoHud/GameMode, Waydroid. Use existing package lists and prefer Flatpak for desktop creative/game apps when appropriate. Do not add Firefox/Chromium, LibreOffice or Thunderbird as VantaOS defaults; don't forcibly remove upstream apps just for tidiness.
+- Development: Linux and web stacks, JVM/Kotlin/Gradle, Python, C/C++, Go, Rust, .NET, Swift, Flutter, Windows cross-compilation, official Android SDK/NDK and emulators for phones/tablets, Google TV/Android TV and Wear OS. Use KVM acceleration where supported; never run emulators automatically on startup. Download large SDKs only on demand; keep them under hidden local directories.
+- Apple targets: the owner's desired approach is a LOCAL OSX-KVM workflow, not a remote macOS runner. Current scripts restrict this to compatible Apple hosts; the Dell is not supported by the standard Apple macOS license. Treat this as an unresolved compatibility/licensing issue, not as a completed Apple development stack. Discuss limitations before changing this strategy. Never claim Linux Swift provides Xcode or Apple simulators.
+
+## Installation and maintenance contract
+
+The owner should be able to run ./install.sh once for initial setup. Wayblue's required rpm-ostree deployment transitions may need reboots, but the installer must resume automatically. Daily computer boots must NEVER require rerunning the installer. No format, repartition, clean reinstall or automatic destructive cleanup.
+
+An existing signed Wayblue Hyprland deployment should be reused, not rebased unnecessarily. Reboot only after verifying a genuinely new expected deployment is staged. Stop safely on no change, rollback, failure or unrelated staged deployment; never get into an automatic reboot loop. Save the user's work before any disruptive operation. Keep /usr immutable; use persistent /etc, /usr/local, /var and user config paths. Separate root operations from unprivileged user setup, preserve backups and keep scripts idempotent.
+
+Known earlier bugs:
+- Old installer detected wget/nodejs/npm by exact RPM name although Fedora supplied the commands via alternate providers. It asked for reboots after rpm-ostree reported No change. Current code uses tools/rpm-helpers.sh and checks for a staged deployment.
+- Fedora 44 rejected java-17-openjdk-devel and java-21-openjdk-devel in the actual transaction. The current package list uses java-25-openjdk-devel; Android/Gradle projects may still need a separately installed compatible JDK 17/21 or Studio JBR. Honor JAVA_HOME.
+- Last observed installation log (2026-12-23): dependency resolution succeeded and rpm-ostree announced 465 packages / 1.5 GB, then started downloading. Completion is NOT confirmed. Inspect before taking action. The service logs, not the quiet original terminal, show progress.
+
+## Start here: inspect the actual machine
+
+Before modifying anything, check the current checkout, running deployment, services and logs. If a transaction is running, do not launch another installer, reboot, cancel it, or change its source files underneath it.
+
+    git status --short --branch
+    git log -1 --oneline
+    rpm -E %fedora
+    rpm-ostree status
+    systemctl status vantaos-installer-resume.service --no-pager
+    sudo journalctl -u vantaos-installer-resume.service -b -n 100 --no-pager
+    systemctl --user status vantaos-first-login.service --no-pager
+    journalctl --user -u vantaos-first-login.service -b -n 100 --no-pager
+    hyprctl version
+    hyprctl configerrors
+
+Check the installed files and service state rather than treating this document as live telemetry. The system service may be disabled after successful installation; inspect its logs and completion markers. Only perform Hyprland commands in a working graphical session. Do not blindly reinstall a completed stage.
+
+Important remaining engineering issues (not yet verified or fixed):
+- Root resume service currently reads scripts from the checkout under the user's HOME. Before using it as a long-lived unattended installer, stage a reviewed committed source snapshot in a root-owned persistent directory; never execute mutable unprivileged files as root on boot. Avoid root writes into user-controlled paths; create user configuration as the target user.
+- Persist and validate expected deployment/checksum transitions, bound reboot attempts and handle rollback. Make resume services nonblocking for boot, with clear progress and explicit error/recovery instructions; avoid retry loops and user-manager ordering deadlocks. Verify upstream provisioning before signed rebase.
+- Ensure an update reruns the appropriate setup stages rather than skipping because an old completion marker exists. Keep per-version state; test first install, interrupted resume, update and repeated execution.
+- Check actual Hyprland version and Lua support, Chrome class/window rules, fullscreen behavior, startup commands, Quickshell sizing, bridge identity and Chrome extension policy. Do not assume the prototype GUI works; validate from the real session. The standalone Vanta ListView sizing and client-only fullscreen synchronization are particular areas to inspect.
+- Check RPM and Flatpak availability, native tools, developer SDK compatibility and actual hardware acceleration. Do not silently drop requested capabilities to make the installation pass.
+- Local bridge currently uses authenticated loopback HTTP; Native Messaging is planned, not implemented. Keep it bound to loopback, validate origins/identity, never expose authentication tokens, browser data, rclone credentials or /var/lib/vantaos/chrome.key. Do not weaken SELinux, permissions or firewall to paper over failures.
+
+## Working method and definition of done
+
+Read README.md, dev/README.md, install.sh, tools/, files/system/ and package lists before editing. Inspect the pinned Vanta source when a desktop issue involves the sidebar/extension. Preserve unrelated local changes and the user's existing code comments. Use version-specific upstream docs and actual command output. No blind recursive deletion, hard reset, system rebuild, unexpected reboot, credentials upload or destructive changes. Ask before an irreversible or disruptive action not authorized by the owner.
+
+Prioritize making the current installation and graphical session reliable, then fulfill the desktop/workflow requirements, then optimize and add developer conveniences. Keep repo docs and lock files consistent with actual behavior. Run existing checks plus targeted tests, and test the live session on the Dell when feasible. Report changed files, actual commands/results, untested paths and next actions; distinguish confirmed behavior from design intent. Do not claim a green source CI means a functioning OS. Commit/push only when authorized; never commit personal configuration secrets, logs with credentials or private keys.
+
+A successful VantaOS install means upstream Wayblue remains bootable and updateable, Vanta starts automatically at normal login, Chrome and native apps tile reliably, controls and hardware work, desired local/cloud paths are correct, requested tools are available or have documented on-demand setup, and the owner can use the computer without repeating installer commands.
