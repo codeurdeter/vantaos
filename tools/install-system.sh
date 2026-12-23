@@ -43,7 +43,7 @@ for part in . parts pages; do install -m644 "$vanta_src/bar/$part/"*.* "$app/bar
 # The program that starts it and does the rest, built beforehand.
 install -m755 "$vanta" "$app/bin/vanta"
 # What earlier versions had put there.
-rm -rf -- "$app/linux" "$app/extension" "$app/bin/vanta-service"
+rm -rf -- "$app/linux" "$app/core" "$app/extension" "$app/bin/vanta-service"
 # The desktop before the programs: weight of its session, and the right to a higher priority.
 for f in etc/systemd/system/session-.scope.d/50-vanta.conf etc/security/limits.d/90-vanta.conf; do
   save "/$f"; install -Dm644 "$src/$f" "/$f"
