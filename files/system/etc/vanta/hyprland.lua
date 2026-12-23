@@ -78,6 +78,8 @@ local function app(key,command,description) exec(key,command,{description=descri
 -- Open and close
 -- The Windows key alone, or with Space or D.
 bar("SUPER + Super_L","super",nil,{release=true})
+-- Held: the numbers of the rows are shown.
+bar("Super_L","hold",nil,{non_consuming=true})
 bar("SUPER + Space","open","Open")
 bar("SUPER + D","open")
 app("SUPER + Return","vanta-foot","Terminal")
@@ -87,6 +89,8 @@ bar("SUPER + V","clipboard","Clipboard")
 bar("SUPER + A","notes","Notifications")
 app("SUPER + Q","vanta-close","Close")
 exec("ALT + F4","vanta-close")
+bar("SUPER + Z","undo","Undo a close")
+app("SUPER + Escape","vanta-lock","Lock")
 
 -- The open pages are a vertical list: up and down follow it, numbers go straight to a row.
 bar("SUPER + Up","previous","Next tab",{repeating=true})
@@ -97,6 +101,9 @@ hl.bind("SUPER + Tab",hl.dsp.focus({last=true}),{description="Last tab"})
 hl.bind("ALT + Tab",hl.dsp.focus({last=true}))
 bar("SUPER + SHIFT + Up","up","Move the tab",{repeating=true})
 bar("SUPER + SHIFT + Down","down","Move the tab",{repeating=true})
+
+bar("SUPER + CTRL + Up","spaceprevious","Next space")
+bar("SUPER + CTRL + Down","spacenext","Next space")
 
 -- Side by side: left and right
 bar("SUPER + S","split","Side by side")

@@ -16,10 +16,13 @@ gnome-keyring-daemon --start --components=secrets >/dev/null 2>&1 || true
 pgrep -u "$UID" -x hyprsunset >/dev/null || hyprsunset &
 # Terminal server: new terminals open instantly.
 systemctl --user start foot-server.service || true
+# Locks after five minutes without activity, and always before sleep.
+vanta-lock idle &
 vanta-bar &
 for ((i=0;i<100;i++)); do
   if curl -fsS --max-time 1 http://127.0.0.1:9999/health >/dev/null 2>&1; then
-    exec vanta-chrome
+    # The pages of the last session; the sidebar puts them back in their places.
+    exec vanta-chrome --restore-last-session
   fi
   sleep .2
 done
