@@ -14,6 +14,8 @@ case "${1:-}" in
     # Keep exactly one sidebar alive for the whole session: it comes back by itself after a crash.
     exec 9>"$XDG_RUNTIME_DIR/vanta-bar-${HYPRLAND_INSTANCE_SIGNATURE:?Start inside Hyprland}.lock"
     flock -n 9 || exit 0
+    # It answers even when the processor is busy; what it opens gets its ordinary priority back.
+    if [[ $(nice) == 0 ]] && renice -n -11 -p $$ >/dev/null 2>&1; then export VANTA_NICE=11; fi
     while hyprctl version >/dev/null 2>&1; do "$app/linux/start.sh" 9>&- || true; sleep .5; done ;;
   toggle|url|night|pane|merge|search|split|close|settings|keys) exec "$app/linux/control.sh" "$1" ;;
   *) exit 2 ;;

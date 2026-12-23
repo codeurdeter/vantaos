@@ -34,7 +34,8 @@ Every request, refusal and taste the owner states goes here, in the same turn, s
 General
 - Flat, monochrome (black, greys, white; no colour), English interface, no rounded corners or button effects, no tooltips, no wasted pixels. Beautiful and ergonomic at the same time: frequent buttons are large and never move.
 - Everything is a flat block, edge to edge, from the top buttons to the bottom line and inside every panel (`Stack`, `Cells`, `Line`, `Tool`). Between two blocks, and between the bar and what is on its right: one black line of one real pixel, two only from a zoom of 200 % or on a very dense screen, the same thickness everywhere (`Px.gap`). All sizes are whole real pixels (`Px.at`), never a Layout, which rounds to logical ones.
-- The desktop has to be beautiful and need very little: measure memory and processor before and after a change. A rewrite in Rust was discussed (December 23): the whole bar is about 110 MB and under 1 % of one core, Chrome takes gigabytes, so tabs that sleep win far more than another language.
+- The desktop has to be beautiful and need very little: measure memory and processor before and after a change.
+- Zero hitch is the goal (December 23): not the average speed, but no small moment where something lags. The owner wants this enough to rewrite in Rust, even for small gains, and to replace the programs the bar starts by direct low-level calls. Agreed order: 1) priority of the desktop on the processor (DONE: `session-.scope.d/50-vanta.conf`, `limits.d/90-vanta.conf`, real-time priority 1 for Hyprland in `vanta-session-start`, nice -11 for the bar); 2) one Rust service with direct calls in place of bridge.py and of the programs the bar starts (vanta-status 194 ms, nmcli 21, wpctl 17, brightnessctl 6); 3) the drawing of the bar in Rust, last. Measured with every core busy: Hyprland waited 447 ms each second for a core, up to 35 ms at once; with the priority 0 ms. The code itself never blocked: longest stretch 4.9 ms for the bar, 7.8 for Hyprland (a frame lasts 16.7).
 - Changing the screen zoom redraws everything sharply: `vanta-zoom` prefers the values where the screen divides into whole pixels (125, 133, 150, 160, 167, 175, 188, 200).
 - When speed and memory conflict, speed wins. The owner likes to see work in progress live: send each tested step to the running desktop.
 - One view fills the screen; side by side only on request, new pane on the right. Application windows carry no close/maximize/minimize buttons: the bar does that.
@@ -47,15 +48,16 @@ Top of the bar
 
 Tabs
 - Blocks 32 px high, 14 px text, a one-pixel line between them, always-visible cross (30 px was too small, 34 too big). Text only, no icons (`rowIcons` in shell.qml), and the chosen tab is never bold.
-- A pinned tab is an ordinary tab that has no cross and cannot be closed; Super+Q on it goes to the previous page (`vanta-close` always asks the bar).
+- A pinned tab is an ordinary tab that has no cross and cannot be closed, and shows no button at all under the pointer; Super+Q on it goes to the previous page (`vanta-close` always asks the bar).
 - Numbered places: Super+3 with fewer tabs makes a third place; what opens there takes it. Super+Shift+3 moves the tab there and leaves its old place empty. Empty places are only remembered, never drawn: the list shows no "Empty" rows, except the place being looked at. The numbers shown while Super is held tell the real places.
 - The reload button is a cross while the page loads, and stops it.
-- Floating pages: flat blocks at the bottom of the bar, no caption, no outline. Windows that float by nature (passwords, file choosers, sign-in windows opened by a page) join them. In front of the others until something behind is clicked or another tab is chosen, never because the pointer moved. A visible contour moves them, the corners resize them. They can be kept in front.
+- Floating pages: flat blocks at the bottom of the bar, no caption, no outline. Windows that float by nature (passwords, file choosers, sign-in windows opened by a page) join them. In front of the others until something behind is clicked or another tab is chosen, never because the pointer moved. A visible contour moves them, the corners resize them. They cannot be pinned in front (removed December 23). They never stay under the bar, even when a program places itself again.
 
 - The bar is as wide as wanted, up to half of the screen; the page at its bottom may take all the height left.
 
 Bottom of the bar
-- One tab or window of any kind (page, video, terminal, game) can be put at the bottom, above the player and the levels: drag its row to "Put it here", `Super+W`, or its menu. Its row leaves the list; the page waits in a narrow hidden window (Chrome refuses less than 510 px) and is shown live over the width of the bar; a page with a video shows the video alone; a game or a player keeps its size and is only reduced. A click opens it full size, another tab sends it back down, the arrow returns it to the list, its upper edge changes its height. It cannot be clicked inside while it is small.
+- One tab or window of any kind (page, video, terminal, game) can be put at the bottom, above the player and the levels: drag its row to "Put it here", `Super+W`, or its menu. It is the real window, seen and clicked through a hole of the bar, pinned on every view: exactly like a tab that was put there, no picture of it, no enlarging when it is clicked. Its upper edge changes its height. Chrome refuses less than 500 px except for its windows without tabs, so the extension moves the page into one and back, without reloading; another program that refuses makes the bar wider. Hidden while the bar is folded or a page is full screen.
+- The volume of the player is the volume of the video itself, the same slider as in YouTube, Twitch (both tried, December 23) or VLC. For this the extension looks into the page whose player is shown, and reads and changes only its volume.
 - Brightness and sound: icon, strip and number in three blocks, the strip filling its whole block, with a clear sun and speaker (it must be obvious which is which). No animation, no change of shape under the pointer. Steps of 5 % down to 1 %; exact values by dragging, scrolling or typing on the number. A click anywhere else leaves the number. The sun switches the night light (it becomes a moon). Muted sound is greyed, no red cross.
 - Date, battery, bell, clipboard and settings always hold on one line, time first at the far left; the date loses its last words rather than wrapping. The battery is a picture with its number inside, away from the date.
 - Panels (settings, battery, clipboard, notifications, date, Wi-Fi, Bluetooth, shortcuts) all rise from the bottom, one at a time, and are left by a large cross, Escape, their icon, or a click anywhere outside. The same goes for the right-click menu.
@@ -67,6 +69,7 @@ Bottom of the bar
 - Super+Print copies the text of an area of the screen.
 
 This machine
+- Games go in ~/.local/share/games, not in a visible ~/Games. The terminal font must be an installed one with equal widths (`foot.ini`).
 - Touchpad scrolling is not "natural". Time zone Europe/Lisbon.
 
 Publishing
@@ -127,6 +130,8 @@ Important remaining engineering issues (not yet verified or fixed):
 - Local bridge currently uses authenticated loopback HTTP; Native Messaging is planned, not implemented. Keep it bound to loopback, validate origins/identity, never expose authentication tokens, browser data, rclone credentials or /var/lib/vantaos/chrome.key. Do not weaken SELinux, permissions or firewall to paper over failures.
 
 ## Working method and definition of done
+
+Never start another Chrome on the owner's network and system policies, even hidden: the policy installs the extension of the bar in it, its tabs replace the owner's in the bar, and the pinned pages are opened again and again (happened December 23). Use a separate network (`pasta --config-net -t none -u none -T none -U none -- unshare -m`) with an empty folder mounted over /etc/opt/chrome/policies/managed.
 
 Read README.md, dev/README.md, install.sh, tools/, files/system/ and package lists before editing. Inspect the pinned Vanta source when a desktop issue involves the sidebar/extension. Preserve unrelated local changes and the user's existing code comments. Use version-specific upstream docs and actual command output. No blind recursive deletion, hard reset, system rebuild, unexpected reboot, credentials upload or destructive changes. Ask before an irreversible or disruptive action not authorized by the owner.
 

@@ -50,6 +50,8 @@ hl.window_rule({name="vanta-dialogs",match={initial_title="^(Open File|Save File
 -- The bar gives every window that floats by itself a frame and a card (welcome() in shell.qml).
 hl.window_rule({name="vanta-chooser", match={class="^(xdg-desktop-portal.*|org.freedesktop.impl.portal.*)$"}, float=true, center=true, size="900 620"})
 hl.window_rule({name="vanta-password", match={class="^(.*[Xx]fce-polkit.*)$"}, float=true, center=true, stay_focused=true, pin=true})
+-- Where Windows programs draw the icons that no bar has taken: an empty strip, never shown.
+hl.window_rule({name="vanta-wine-tray", match={class="^explorer.exe$", title="^$"}, float=true, no_focus=true, workspace="special:tray silent"})
 -- A page taken out of its Chrome window does not always get the client state from the rule.
 hl.on("window.open", function(w)
     if w.class:match("^google%-chrome") and not w.floating and w.fullscreen_client ~= 2 then
@@ -59,10 +61,12 @@ end)
 -- Closing the last window of a view returns to the previous one instead of an empty screen.
 hl.on("window.destroy", function()
     local view = hl.get_active_workspace()
-    if not view or view.special or view.windows > 0 then return end
+    if not view or view.special then return end
     local previous
+    -- A pinned window (the page at the bottom of the bar) is in every view: it fills none.
+    for _, w in ipairs(hl.get_windows()) do if w.mapped and not w.pinned and w.workspace and w.workspace.id == view.id then return end end
     for _, w in ipairs(hl.get_windows()) do
-        if w.mapped and w.workspace and not w.workspace.special and (not previous or w.focus_history_id < previous.focus_history_id) then previous = w end
+        if w.mapped and not w.pinned and w.workspace and not w.workspace.special and (not previous or w.focus_history_id < previous.focus_history_id) then previous = w end
     end
     if previous then hl.dispatch(hl.dsp.focus({window = "address:" .. previous.address})) end
 end)
@@ -122,7 +126,6 @@ bar("SUPER + SHIFT + T","merge","Gather all tabs")
 -- Floating: a page above the others. It goes away when something behind it is chosen.
 bar("SUPER + O","float","Show or hide the floating page")
 bar("SUPER + SHIFT + O","floatpage","Float this page, or put it back")
-bar("SUPER + P","floatkeep","Keep it in front")
 bar("SUPER + W","low","Put the page at the bottom of the bar, or back in the list")
 bar("SUPER + mouse:272","floatmove","Move it (drag)")
 bar("SUPER + mouse:273","floatsize","Resize it (drag)")

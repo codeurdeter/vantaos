@@ -13,6 +13,14 @@ install -m755 tools/installer-user-setup.sh /usr/local/libexec/vantaos-user-setu
 for dir in "$home/.config/systemd" "$home/.config/systemd/user"; do
   [[ -d $dir && ! -L $dir ]] && chown -h "$uid:$(id -g "$uid")" "$dir"
 done
+# The priority of the desktop, for the session that is already open.
+for scope in $(loginctl list-sessions --no-legend | awk -v u="$uid" '$2==u {print "session-"$1".scope"}'); do
+  systemctl set-property --runtime "$scope" CPUWeight=10000 IOWeight=1000 || true
+done
+chrt --reset-on-fork --rr --pid 1 "$(pgrep -o -u "$uid" -x Hyprland)" || true
+for bar in $(pgrep -u "$uid" -f '^/usr/bin/qs -p .*/linux/shell.qml$'); do
+  for thread in /proc/"$bar"/task/*; do renice -n -11 -p "${thread##*/}" >/dev/null || true; done
+done
 unit=$home/.config/systemd/user/vantaos-first-login.service
 if [[ -f $unit ]]; then runuser -u "$user" -- install -m644 tools/systemd/vantaos-first-login.service "$unit"; fi
 echo 'VantaOS installed from sources.'

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -eu
 [[ ":$PATH:" == *:/usr/local/bin:* ]] || export PATH="/usr/local/bin:$PATH"
+# The screen before everything else: the compositor never waits for a busy program. What it starts is ordinary again.
+chrt --reset-on-fork --rr --pid 1 "$(pgrep -o -u "$UID" -x Hyprland)" 2>/dev/null || true
 vanta-home
 systemctl --user import-environment WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP
 dbus-update-activation-environment --systemd WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP
