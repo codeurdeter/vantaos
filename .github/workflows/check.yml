@@ -14,6 +14,8 @@ jobs:
           python3 -m compileall -q dev
           python3 -m unittest discover -s tests -p 'test_*.py'
           bash tests/test_rpm_helpers.sh
+          grep -Fx java-25-openjdk-devel packages/development.txt
+          ! grep -Ex 'java-(17|21)-openjdk-devel' packages/development.txt
           grep -Ex '[0-9a-f]{40}' vanta.lock
           grep -Ex '44' wayblue.lock
           test "$(tr -d '\r\n' < wayblue.lock)" = 44

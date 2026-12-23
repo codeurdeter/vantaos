@@ -96,7 +96,7 @@ Le script ne réinstalle pas les RPM déjà présents. Il n'ajoute ni Firefox, n
 | Cible | Outils et stratégie |
 | --- | --- |
 | Linux | GCC, Clang/LLVM, CMake, Ninja, Meson, Make, GDB/LLDB, Python, Go, Rust, .NET, Swift |
-| Android | OpenJDK 17/21, Kotlin/Gradle via le wrapper des projets, SDK, NDK, CMake, ADB, Android Studio |
+| Android | OpenJDK 25 natif (JDK 17/21 séparés selon le projet), Kotlin/Gradle via le wrapper des projets, SDK, NDK, CMake, ADB, Android Studio |
 | Android / Google TV / Wear OS | Émulateur officiel Google, accélération KVM, images stables x86_64 sélectionnées selon le catalogue SDK |
 | Windows | MinGW-w64 32/64 bits, CMake cross-compilation, .NET, Go ; runner Windows pour MSVC/WPF/SDK spécifiques |
 | iOS / iPadOS / macOS / watchOS / tvOS | Édition de code sous Linux ; compilation Xcode sur un Mac. OSX-KVM est réservé à un hôte Apple compatible et reste expérimental ; pas pris en charge sur le Dell |

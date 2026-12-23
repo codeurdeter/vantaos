@@ -23,6 +23,8 @@ Les AVD n'existent que si le catalogue et les profils le permettent ; vérifier 
 
 KVM : activer VT-x/AMD-V dans le BIOS/UEFI et vérifier `ls -l /dev/kvm`, `id`, `emulator -accel-check`. Si le périphérique appartient au groupe kvm et que l'utilisateur n'en fait pas partie, `sudo usermod -aG kvm "$USER"` puis fermer la session. Ne pas désactiver SELinux ou ouvrir /dev/kvm à tous. Ne lancer que les émulateurs nécessaires pour préserver la mémoire. Laisser le GPU en auto ; passer en logiciel si une incompatibilité est constatée. Les snapshots sont gérés par l'émulateur officiel.
 
+Fedora 44 ne fournit plus les paquets natifs OpenJDK 17/21 ; VantaOS installe OpenJDK 25. Pour les projets Android/Gradle qui requièrent Java 17 ou 21, utiliser le JBR compatible d'Android Studio ou un JDK Eclipse Temurin installé séparément, puis définir `JAVA_HOME`. Le script Android accepte cette variable et utilise Java 25 uniquement comme solution de repli ; la compatibilité dépend de la version des outils Google et de Gradle.
+
 Pour Kotlin/Java, utiliser `./gradlew` du projet (version Gradle fixée par le projet). Pour les versions Android exactes, voir compileSdk, buildToolsVersion et ndkVersion dans Gradle. Les SDK Google ne remplacent pas Waydroid, qui sert à exécuter des apps au quotidien.
 
 ## Flutter et outils web

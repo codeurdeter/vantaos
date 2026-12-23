@@ -22,8 +22,7 @@ gh
 python3-pip
 python3-devel
 pipx
-java-17-openjdk-devel
-java-21-openjdk-devel
+java-25-openjdk-devel
 maven
 golang
 rust

@@ -7,8 +7,19 @@ export ANDROID_HOME="$HOME/.local/share/android/sdk"
 export ANDROID_USER_HOME="$HOME/.config/android"
 export ANDROID_AVD_HOME="$HOME/.local/share/android/avd"
 mkdir -p "$ANDROID_HOME" "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
-export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk}"
-[[ -x "$JAVA_HOME/bin/java" ]] || { echo 'Install OpenJDK 21 first.' >&2; exit 1; }
+# Prefer an explicitly configured JDK, then an installed Android Studio runtime
+# or JDK 21; Fedora 44 supplies JDK 25 as the native fallback.
+if [[ -z "${JAVA_HOME:-}" ]]; then
+  for candidate in "$HOME/.local/opt/android-studio/jbr" /usr/lib/jvm/java-21-openjdk /usr/lib/jvm/temurin-21-jdk /usr/lib/jvm/java-25-openjdk; do
+    if [[ -x "$candidate/bin/java" ]]; then JAVA_HOME="$candidate"; break; fi
+  done
+  if [[ -z "${JAVA_HOME:-}" ]] && command -v java >/dev/null; then
+    JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")"
+  fi
+fi
+[[ -n "${JAVA_HOME:-}" && -x "$JAVA_HOME/bin/java" ]] || { echo 'No Java runtime found. Install a supported JDK and set JAVA_HOME.' >&2; exit 1; }
+export JAVA_HOME
+echo "Using JAVA_HOME=$JAVA_HOME"
 if [[ ! -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]]; then
   printf '%s\n' 'Read the Android SDK terms: https://developer.android.com/studio#terms-and-conditions'
   read -r -p 'Do you accept the applicable Google SDK license and want to download the tools? [yes/no] ' accept
