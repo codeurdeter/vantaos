@@ -6,25 +6,29 @@ Configuration personnelle de Wayblue Hyprland : un bureau minimaliste orienté n
 
 ## Installation
 
-### 1. Télécharger et installer Fedora Sway Atomic (ISO de départ)
+### 1. Installer un Fedora Atomic (ISO de départ)
 
-**Commence par télécharger l'ISO Fedora Sway Atomic.** C'est cette ISO qu'il faut mettre sur une clé USB et installer sur le PC. Ne cherche pas une ISO Wayblue Hyprland : Wayblue distribue Hyprland comme image système OCI, que l'on installe ensuite par rebase.
+**Il n'est pas obligatoire d'installer Sway Atomic.** Wayblue documente le rebase depuis trois systèmes Fedora Atomic : Silverblue, Kinoite et Sway Atomic. Choisis une seule de ces ISO officielles :
 
-1. Ouvre la [page officielle Fedora Sway Atomic](https://fedoraproject.org/fr/atomic-desktops/sway/download/).
-2. Télécharge l'ISO **x86_64** pour un PC Intel/AMD classique.
-3. Vérifie le checksum indiqué par Fedora, puis crée une clé USB bootable avec [Fedora Media Writer](https://fedoraproject.org/fr/workstation/download/) ou un outil équivalent.
-4. Démarre le PC sur cette clé USB et installe Fedora Sway Atomic sur le disque. Sauvegarde les données du disque avant l'installation : elle peut les effacer.
-5. Au premier démarrage, connecte-toi à Internet et ouvre un terminal.
+- [Fedora Sway Atomic](https://fedoraproject.org/atomic-desktops/sway/download/) — notre choix recommandé : léger et déjà orienté Wayland.
+- [Fedora Silverblue](https://fedoraproject.org/atomic-desktops/silverblue/download/) — variante GNOME.
+- [Fedora Kinoite](https://fedoraproject.org/atomic-desktops/kinoite/download/) — variante KDE Plasma.
 
-Fedora Sway Atomic est seulement le système de départ : on le remplacera ensuite par Wayblue Hyprland. Pour le Dell Latitude 5400 équipé de graphiques Intel, utilise l'image Hyprland standard, sans variante NVIDIA.
+Pour le Dell Latitude 5400 Intel, les trois variantes x86_64 conviennent comme base. **Si tu as déjà téléchargé Sway Atomic, garde-le : inutile de recommencer.** Si tu n'as encore rien téléchargé, Sway Atomic reste le choix le plus proche de notre cible et son ISO est plus petite que celle de Kinoite.
 
-Liens utiles :
-- [Instructions d'installation Wayblue](https://github.com/wayblueorg/wayblue#installation)
-- [Catalogue des images Wayblue Hyprland](https://github.com/wayblueorg/wayblue/pkgs/container/hyprland)
+Wayblue ne publie pas d'ISO d'installation directe : ses systèmes sont distribués comme images Fedora Atomic/OCI et s'installent par rebase. Fabriquer une ISO personnalisée serait possible avec une chaîne de construction supplémentaire, mais ce n'est pas le chemin le plus simple ni le chemin d'installation documenté par Wayblue.
 
-### 2. Passer de Fedora Sway Atomic à Wayblue Hyprland
+1. Télécharge l'une des ISO ci-dessus en version **x86_64**.
+2. Vérifie le checksum fourni par Fedora.
+3. Crée une clé USB bootable avec [Fedora Media Writer](https://fedoraproject.org/workstation/download/) ou un outil équivalent.
+4. Démarre le PC sur cette clé et installe Fedora Atomic. **Sauvegarde tes données avant : l'installation peut effacer le disque.**
+5. Connecte-toi à Internet et ouvre un terminal.
 
-Dans le terminal de Fedora Sway Atomic fraîchement installé, exécute le premier rebase. Cette première étape amorce la confiance dans le registre ; l'image n'est pas encore vérifiée par la politique de signature locale :
+Documentation amont : [Wayblue — images et installation](https://github.com/wayblueorg/wayblue#installation).
+
+### 2. Passer de Fedora Atomic à Wayblue Hyprland
+
+Dans le terminal du Fedora Atomic fraîchement installé (Sway Atomic, Silverblue ou Kinoite), exécute le premier rebase. Cette première étape amorce la confiance dans le registre ; l'image n'est pas encore vérifiée par la politique de signature locale :
 
 ```bash
 sudo rpm-ostree rebase ostree-unverified-registry:ghcr.io/wayblueorg/hyprland:latest
