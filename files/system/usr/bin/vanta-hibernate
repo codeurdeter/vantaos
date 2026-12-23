@@ -1,9 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
-fail() { printf '%s\n' "$*" >&2; notify-send -u critical 'Hibernation refused' "$*" || true; exit 1; }
-grep -qw disk /sys/power/state || fail 'Le noyau ne propose pas la mise en veille sur disque.'
-answer=$(busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager CanHibernate) || fail 'Impossible de consulter logind.'
-[[ "$answer" == 's "yes"' || "$answer" == 's "challenge"' ]] || fail "logind: $answer"
+mode=${1:-}
+# --or-sleep: on a dying battery, plain sleep is better than nothing.
+fail() {
+  printf '%s\n' "$*" >&2
+  if [[ $mode == --or-sleep ]]; then exec systemctl suspend; fi
+  notify-send -u critical 'Hibernation refused' "$*" || true; exit 1
+}
+grep -qw disk /sys/power/state || fail 'The kernel does not offer hibernation.'
+answer=$(busctl call org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager CanHibernate) || fail 'The session manager does not answer.'
+[[ "$answer" == 's "yes"' || "$answer" == 's "challenge"' ]] || fail 'No swap on the disk yet: run tools/hibernation.sh from VantaOS.'
+# Without the resume part in the start of the system, the saved session would be lost.
+case $(cat /etc/vanta/hibernation 2>/dev/null || true) in
+  ready) ;;
+  initramfs) rpm-ostree status --json | jq -e '.deployments[] | select(.booted) | .["initramfs-args"] // [] | index("resume")' >/dev/null || fail 'Restart the computer once, then hibernation is ready.' ;;
+  *) fail 'Hibernation is not set up: run tools/hibernation.sh from VantaOS.' ;;
+esac
 # Conservative check, not a guarantee of successful resume.
 mem=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
 free=$(awk 'NR>1 && $1 !~ /zram/ {s+=$3-$4} END {print s+0}' /proc/swaps)

@@ -54,25 +54,42 @@ L'installation est prévue pour Fedora 44 uniquement, conformément à `wayblue.
 
 ## Using the desktop
 
-One page or application fills the screen; the bar on the left switches between them. Side by side only happens on request, and the new view always comes on the right. `Super` alone opens the list of applications, tabs, addresses and searches; the most used applications come first. `Super+F1` lists every shortcut, read from the running configuration.
+One page or application fills the screen; the bar on the left switches between them. Side by side only happens on request, and the new view always comes on the right. A short press on `Super` opens the "Go to…" field; holding it shows the number of each tab. `Super+F1` lists the shortcuts, read from the running configuration.
 
 | Action | How |
 | --- | --- |
-| Open anything | `Super`, `Super+Space` or `Super+D`, then type; Enter takes the marked row |
-| Next or previous tab, tab number | `Super+Down`, `Super+Up`, `Super+1` to `Super+9` |
-| Show side by side | Drag a row onto another and hold half a second, or `Super+S` |
+| Go anywhere | `Super`, `Super+Space` or a click on "Go to…": applications, open pages, addresses, history, Google proposals, files, sums, commands. The best match completes itself: "what" + Enter opens WhatsApp Web if you use it |
+| New tab, new terminal | Large buttons at the top; `Super+Return` for the terminal |
+| Next or previous tab, tab number | `Super+Down`, `Super+Up`, `Super+1` to `Super+9`. A number without a tab is a new place: what you open next goes there |
+| Move a tab | Drag it, `Super+Shift+Up/Down`, or `Super+Shift+1` to `9` |
+| Pin a tab | Right-click: it loses its cross and `Super+Q` no longer closes it |
+| Show side by side | Drag a tab onto another and hold half a second, or `Super+S`; `Super+T` opens a new page on the right |
 | Change side, swap, resize | `Super+Left/Right`, with `Shift`, with `Ctrl`; or drag the border (snaps to 1/4, 1/3, 1/2, 2/3, 3/4) |
-| Move a row | Drag it, or `Super+Shift+Up/Down` |
-| Close | Cross on the row, or `Super+Q` |
+| Float a page above the others | Its ⧉ button, `Super+Shift+O`, or drag it out of the bar. `Super+O` shows or hides it, `Super+P` keeps it in front |
+| Move or resize a floating page | Drag its contour or a corner; or `Super` + drag, `Super` + right-drag anywhere on it |
+| Close, undo | Cross or `Super+Q`; `Super+Z` |
 | Address | `Super+L` |
 | Clipboard history | `Super+V`: choosing an entry pastes it. Kept in memory only, never what a password manager copies |
-| Notifications | Shown inside the bar for a few seconds, then behind the bell (`Super+A`) |
-| Settings | Arrow at the bottom, or `Super+I`; the rare ones under "More" or by name in the list |
-| Date | Click it: day, date, year, seconds, 12/24 h, own day names, or any Qt date format |
+| Notifications | At the bottom of the bar until you remove them; all of them behind the bell (`Super+A`) |
+| Brightness, sound | Drag or scroll the lines (5 % steps); drag, scroll or click the number for an exact value |
+| Settings | Bottom right, or `Super+I`: captures, sound output, microphone, keyboard light, night light, zoom, power |
+| Date | Click it: ready-made formats, or your own |
 | Screen zoom | Settings (50 to 250 %), or `Super` with the `)`, `=` and `à` keys |
+| Lock | `Super+Escape`; by itself after five minutes without activity and before sleep |
 | Full screen without the bar | `F11` |
 
-A pin belongs to its tab wherever that tab goes. Right-click a pin to go back to its first page.
+What you type in "Go to…" is sent to Google for its proposals, as Chrome's own address bar does. The Chrome history is only read on this computer.
+
+If the lock screen ever refuses to open, switch to a text console (`Ctrl+Alt+F3`), log in and run `pkill -USR1 hyprlock`.
+
+## Hibernation
+
+```bash
+pkexec "$PWD/tools/hibernation.sh"          # once, then restart
+pkexec "$PWD/tools/hibernation.sh" remove   # take it away
+```
+
+Creates a swap file a little larger than the memory on the encrypted disk (btrfs only, refused on an unencrypted disk) and adds the resume part to the start of the system. Prepared on the Dell Latitude 5400; waking up from hibernation has not been tested yet.
 
 ## Live changes
 

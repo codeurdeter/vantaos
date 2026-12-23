@@ -27,7 +27,39 @@ Optimize for responsiveness on modest laptop hardware: event-driven updates, deb
 
 The personal profile also provides app launchers/favorites, workspaces, sound and mic, brightness, night light, power profiles, network and capture controls. Reuse existing Wayblue tools where sensible rather than installing redundant desktop components. Check all keyboard and media keys; keep a reliable terminal and a way to restore the normal desktop.
 
-Interface decisions made with the owner (December 2026): flat, English, no rounded corners or button effects, no wasted pixels. One view fills the screen; side by side only on request. No row of application icons: "Open" (Super) lists applications by use, tabs, commands and searches. Settings live in a drawer at the bottom of the bar, rare ones under "More". Notifications never cover the screen: they take a place in the bar. A pin belongs to its tab, not to an address. When speed and memory conflict, speed wins.
+### Decisions made with the owner (keep this list up to date)
+
+Every request, refusal and taste the owner states goes here, in the same turn, so that it is never asked or undone again.
+
+General
+- Flat, monochrome (black, greys, white; no colour), English interface, no rounded corners or button effects, no tooltips, no wasted pixels. Beautiful and ergonomic at the same time: frequent buttons are large and never move.
+- When speed and memory conflict, speed wins. The owner likes to see work in progress live: send each tested step to the running desktop.
+- One view fills the screen; side by side only on request, new pane on the right. Application windows carry no close/maximize/minimize buttons: the bar does that.
+
+Top of the bar
+- Five equal cells in the corner of the screen: back, forward, reload, new tab, new terminal. Below them one field, "Go to…" (never called Search): a black outlined box with a magnifier, clearly different from a tab.
+- That field does everything (there is no separate "Open"): applications by use, open pages, commands, sums, files, projects, Chrome history (read locally), Google proposals, and completion like Chrome: "what" + Enter goes to web.whatsapp.com. A page already open is shown rather than loaded again. It has a cross to leave.
+- A short press on Super opens it; holding Super never does, and shows the row numbers at once.
+- Choosing Chrome opens a new tab with the keyboard in the field, never the first pinned tab.
+
+Tabs
+- Blocks 32 px high, 14 px text, a one-pixel line between them, always-visible cross (30 px was too small, 34 too big). Being tried (December 23): text only, no icons (`rowIcons` in shell.qml).
+- A pinned tab is an ordinary tab that has no cross and cannot be closed; Super+Q on it goes to the previous page (`vanta-close` always asks the bar).
+- Numbered places: Super+3 with fewer tabs makes a third place; what opens there takes it. Super+Shift+3 moves the tab there and leaves its old place empty. Empty places are only remembered, never drawn: the list shows no "Empty" rows, except the place being looked at. The numbers shown while Super is held tell the real places.
+- Floating pages: outlined cards at the bottom of the bar, no caption. In front of the others until something behind is clicked or another tab is chosen, never because the pointer moved. A visible contour moves them, the corners resize them. They can be kept in front.
+
+Bottom of the bar
+- Brightness and sound: two thin lines, one above the other, with a clear sun and speaker (it must be obvious which is which) and no box behind the number. No animation, no change of shape under the pointer, no superfluous pixel. Steps of 5 % down to 1 %; exact values by dragging, scrolling or typing on the number. A click anywhere else leaves the number. The sun switches the night light (it becomes a moon). Muted sound is greyed, no red cross.
+- Date, battery, bell, clipboard and settings always hold on one line, time first at the far left; the date loses its last words rather than wrapping. The battery is a picture with its number inside, away from the date.
+- Panels (settings, battery, clipboard, notifications, date, Wi-Fi, Bluetooth, shortcuts) all rise from the bottom, one at a time, and are left by a large cross, Escape, their icon, or a click anywhere outside. The same goes for the right-click menu.
+- Settings show everything at once, no "More", and nothing useless (no date, no list of things that work): links, captures, sound output, microphone, keyboard light, night light, zoom, power.
+- Notifications have a zone at the bottom of the bar, never over the screen: unfolded when they arrive, then one line each until removed. The bell is always visible.
+- The date is one format string with ordered presets and a short list of codes.
+- The media line shows what Chrome or Firefox is playing.
+
+Refused or impossible, do not propose again
+- `google-chrome --kiosk`: it hides the full screen messages but also disables the right-click menu (tested December 23, Chrome 159).
+- Chrome shows "To exit full screen, press and hold Esc" in every new window that becomes full screen, whoever asks for it (extension, compositor or Chrome itself).
 
 Work on the running desktop with `vanta-dev on` (sources used directly), but try changes in a nested Hyprland first: a saved file changes the owner's screen at once. `vanta-dev install` runs tools/update.sh to install the sources (extension, policies, scripts).
 

@@ -34,6 +34,8 @@ for pair in "foot.ini:foot/foot.ini" "gtk-settings.ini:gtk-3.0/settings.ini" "gt
   from=${pair%%:*}; to=${pair#*:}
   [[ -e "$config/$to" ]] || install -Dm644 "/etc/vanta/$from" "$config/$to"
 done
+# Windows are closed and placed from the bar: applications draw no buttons for that.
+gsettings set org.gnome.desktop.wm.preferences button-layout ':' || true
 [[ -e "$HOME/.tmux.conf" ]] || install -m644 /etc/vanta/tmux.conf "$HOME/.tmux.conf"
 flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
 mapfile -t apps < <(grep -Ev '^([[:space:]]*#|[[:space:]]*$)' packages/flatpaks.txt)

@@ -78,6 +78,8 @@ local function app(key,command,description) exec(key,command,{description=descri
 -- Open and close
 -- The Windows key alone, or with Space or D.
 bar("SUPER + Super_L","super",nil,{release=true})
+-- Held: the numbers of the rows are shown.
+bar("Super_L","hold",nil,{non_consuming=true,ignore_mods=true})
 bar("SUPER + Space","open","Open")
 bar("SUPER + D","open")
 app("SUPER + Return","vanta-foot","Terminal")
@@ -87,16 +89,22 @@ bar("SUPER + V","clipboard","Clipboard")
 bar("SUPER + A","notes","Notifications")
 app("SUPER + Q","vanta-close","Close")
 exec("ALT + F4","vanta-close")
+bar("SUPER + Z","undo","Undo a close")
+app("SUPER + Escape","vanta-lock","Lock")
 
 -- The open pages are a vertical list: up and down follow it, numbers go straight to a row.
 bar("SUPER + Up","previous","Next tab",{repeating=true})
 bar("SUPER + Down","next","Next tab",{repeating=true})
 -- Key positions of the digit row, so that Shift is not needed on AZERTY.
 for n = 1,9 do bar("SUPER + code:"..(9+n),"row"..n,"Go to tab") end
+for n = 1,9 do bar("SUPER + SHIFT + code:"..(9+n),"place"..n,"Move the tab there") end
 hl.bind("SUPER + Tab",hl.dsp.focus({last=true}),{description="Last tab"})
 hl.bind("ALT + Tab",hl.dsp.focus({last=true}))
 bar("SUPER + SHIFT + Up","up","Move the tab",{repeating=true})
 bar("SUPER + SHIFT + Down","down","Move the tab",{repeating=true})
+
+bar("SUPER + CTRL + Up","spaceprevious","Next space")
+bar("SUPER + CTRL + Down","spacenext","Next space")
 
 -- Side by side: left and right
 bar("SUPER + S","split","Side by side")
@@ -108,6 +116,17 @@ hl.bind("SUPER + SHIFT + Right",hl.dsp.window.swap({direction="r"}),{description
 bar("SUPER + CTRL + Left","narrower","Resize",{repeating=true})
 bar("SUPER + CTRL + Right","wider","Resize",{repeating=true})
 bar("SUPER + SHIFT + T","merge","Gather all tabs")
+
+-- Floating: a page above the others. It goes away when something behind it is chosen.
+bar("SUPER + O","float","Show or hide the floating page")
+bar("SUPER + SHIFT + O","floatpage","Float this page, or put it back")
+bar("SUPER + P","floatkeep","Keep it in front")
+bar("SUPER + mouse:272","floatmove","Move it (drag)")
+bar("SUPER + mouse:273","floatsize","Resize it (drag)")
+
+-- Every click is also told to the bar: one outside closes its menu, one behind a floating page puts it away.
+bar("mouse:272","click",nil,{non_consuming=true,ignore_mods=true})
+bar("mouse:273","click",nil,{non_consuming=true,ignore_mods=true})
 
 -- Screen and sidebar
 bar("SUPER + B","bar","Fold the bar")
@@ -134,11 +153,11 @@ exec("SUPER + KP_Add","vanta-zoom in",{repeating=true})
 exec("SUPER + KP_Subtract","vanta-zoom out",{repeating=true})
 exec("SUPER + KP_0","vanta-zoom set 100")
 for key,command in pairs({W="vanta-waydroid",S="vanta-app-steam",L="vanta-app-lutris",G="vanta-app-godot4",B="vanta-app-blender",K="vanta-app-kdenlive"}) do exec("SUPER + SHIFT + "..key,command) end
-exec("XF86AudioRaiseVolume","wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+",{repeating=true,locked=true})
-exec("XF86AudioLowerVolume","wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-",{repeating=true,locked=true})
+bar("XF86AudioRaiseVolume","louder",nil,{repeating=true,locked=true})
+bar("XF86AudioLowerVolume","quieter",nil,{repeating=true,locked=true})
 exec("XF86AudioMute","wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",{locked=true})
 exec("XF86AudioMicMute","wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",{locked=true})
-exec("XF86MonBrightnessUp","brightnessctl set +5%",{repeating=true,locked=true})
-exec("XF86MonBrightnessDown","brightnessctl set 5%-",{repeating=true,locked=true})
+bar("XF86MonBrightnessUp","brighter",nil,{repeating=true,locked=true})
+bar("XF86MonBrightnessDown","darker",nil,{repeating=true,locked=true})
 exec("Print","vanta-shot area",{description="Capture an area"})
 exec("SHIFT + Print","vanta-shot full",{description="Capture the screen"})
