@@ -6,36 +6,44 @@ Configuration personnelle de Wayblue Hyprland : un bureau minimaliste orienté n
 
 ## Installation
 
-### 1. Installer un Fedora Atomic (ISO de départ)
+### 1. Installer Fedora Sway Atomic 44 (ISO de départ)
 
-**Il n'est pas obligatoire d'installer Sway Atomic.** Wayblue documente le rebase depuis trois systèmes Fedora Atomic : Silverblue, Kinoite et Sway Atomic. Choisis une seule de ces ISO officielles :
+**Attention à la version : Wayblue Hyprland est actuellement construit sur Fedora 44.** Le fichier amont `recipes/recipe-hyprland.yml` indique `image-version: 44`. La page Fedora actuelle peut proposer Sway Atomic 45 : ne prends pas cette ISO pour ensuite rebaser vers l'image Wayblue 44. Les versions majeures doivent correspondre.
 
-- [Fedora Sway Atomic](https://fedoraproject.org/atomic-desktops/sway/download/) — notre choix recommandé : léger et déjà orienté Wayland.
-- [Fedora Silverblue](https://fedoraproject.org/atomic-desktops/silverblue/download/) — variante GNOME.
-- [Fedora Kinoite](https://fedoraproject.org/atomic-desktops/kinoite/download/) — variante KDE Plasma.
+Télécharge l'ISO Fedora Sway Atomic 44 archivée (ancien nom du spin : Sericea) :
 
-Pour le Dell Latitude 5400 Intel, les trois variantes x86_64 conviennent comme base. **Si tu as déjà téléchargé Sway Atomic, garde-le : inutile de recommencer.** Si tu n'as encore rien téléchargé, Sway Atomic reste le choix le plus proche de notre cible et son ISO est plus petite que celle de Kinoite.
+- [ISO Fedora Sway Atomic 44 x86_64 — serveur de téléchargement Fedora](https://download.fedoraproject.org/pub/fedora/linux/releases/44/Sericea/x86_64/iso/Fedora-Sericea-ostree-x86_64-44-1.7.iso)
+- [Répertoire miroir de Fedora 44](https://fedora.c3sl.ufpr.br/linux/releases/44/Sericea/x86_64/iso/)
+- [Recette Wayblue Hyprland — version Fedora utilisée](https://github.com/wayblueorg/wayblue/blob/live/recipes/recipe-hyprland.yml)
 
-Wayblue ne publie pas d'ISO d'installation directe : ses systèmes sont distribués comme images Fedora Atomic/OCI et s'installent par rebase. Fabriquer une ISO personnalisée serait possible avec une chaîne de construction supplémentaire, mais ce n'est pas le chemin le plus simple ni le chemin d'installation documenté par Wayblue.
+Vérifie l'ISO avec le fichier CHECKSUM signé fourni par Fedora. Le SHA-256 publié pour cette ISO est `acc7de2abc966a3a934a2aaff77f0dec76a2550019b0183bd0be001e3160cdf0` :
 
-1. Télécharge l'une des ISO ci-dessus en version **x86_64**.
-2. Vérifie le checksum fourni par Fedora.
-3. Crée une clé USB bootable avec [Fedora Media Writer](https://fedoraproject.org/workstation/download/) ou un outil équivalent.
-4. Démarre le PC sur cette clé et installe Fedora Atomic. **Sauvegarde tes données avant : l'installation peut effacer le disque.**
-5. Connecte-toi à Internet et ouvre un terminal.
+```bash
+sha256sum Fedora-Sericea-ostree-x86_64-44-1.7.iso
+```
 
-Documentation amont : [Wayblue — images et installation](https://github.com/wayblueorg/wayblue#installation).
+Crée une clé USB bootable avec Fedora Media Writer ou un outil équivalent, démarre le PC dessus et installe Fedora Sway Atomic 44. **Sauvegarde tes données avant : l'installation peut effacer le disque.** Connecte-toi à Internet après l'installation.
 
-### 2. Passer de Fedora Atomic à Wayblue Hyprland
+Si tu as déjà installé Fedora Sway Atomic 45, **ne lance pas le rebase ci-dessous** : réinstalle la base 44 ou attends que Wayblue publie une image Fedora 45. La recette Wayblue et l'image publiée peuvent évoluer ; vérifie toujours la version amont avant de changer de version.
 
-Dans le terminal du Fedora Atomic fraîchement installé (Sway Atomic, Silverblue ou Kinoite), exécute le premier rebase. Cette première étape amorce la confiance dans le registre ; l'image n'est pas encore vérifiée par la politique de signature locale :
+### 2. Vérifier la version et passer à Wayblue Hyprland
+
+Dans le terminal de Fedora Sway Atomic fraîchement installé, vérifie la version :
+
+```bash
+rpm -E %fedora
+```
+
+Elle doit afficher `44`. Si elle affiche une autre version, arrête-toi : ne mélange pas une base Fedora 45 avec l'image Wayblue Fedora 44.
+
+Premier rebase (phase d'amorçage de la confiance ; l'image n'est pas encore vérifiée par la politique de signature locale) :
 
 ```bash
 sudo rpm-ostree rebase ostree-unverified-registry:ghcr.io/wayblueorg/hyprland:latest
 sudo reboot
 ```
 
-Après le redémarrage, ouvre un terminal dans Wayblue Hyprland et active le canal signé :
+Après le redémarrage, ouvre un terminal dans Wayblue Hyprland, vérifie encore `rpm -E %fedora` (doit afficher `44`), puis active le canal signé :
 
 ```bash
 sudo rpm-ostree rebase ostree-image-signed:docker://ghcr.io/wayblueorg/hyprland:latest
@@ -48,7 +56,7 @@ Vérifie le résultat :
 rpm-ostree status
 ```
 
-Tu dois maintenant être sur Wayblue Hyprland. Les deux redémarrages font partie de la procédure de migration documentée par Wayblue. Consulte toujours les instructions amont pour les variantes matérielles et les changements éventuels de procédure.
+Tu dois maintenant être sur Wayblue Hyprland. Les deux redémarrages ne sont pas optionnels : le premier provisionne la configuration de signature et le compte SDDM requis par Wayblue. Les images Wayblue sont annoncées comme bêta.
 
 ### 3. Appliquer VantaOS
 
@@ -115,7 +123,7 @@ Le script ne réinstalle pas les RPM déjà présents. Il n'ajoute ni Firefox, n
 | Android | OpenJDK 17/21, Kotlin/Gradle via le wrapper des projets, SDK, NDK, CMake, ADB, Android Studio |
 | Android / Google TV / Wear OS | Émulateur officiel Google, accélération KVM, images stables x86_64 sélectionnées selon le catalogue SDK |
 | Windows | MinGW-w64 32/64 bits, CMake cross-compilation, .NET, Go ; runner Windows pour MSVC/WPF/SDK spécifiques |
-| iOS / iPadOS / macOS / watchOS / tvOS | Édition de code et Swift sur Linux ; compilation Xcode dans un invité macOS local (OSX-KVM, expérimental) |
+| iOS / iPadOS / macOS / watchOS / tvOS | Édition de code sous Linux ; compilation Xcode sur un Mac. OSX-KVM est réservé à un hôte Apple compatible et reste expérimental ; pas pris en charge sur le Dell |
 | Multiplateforme | Godot, Flutter/Dart, Node.js/TypeScript via projets, Podman, Git et GitHub CLI |
 
 Les compilateurs et utilitaires RPM figurent dans `packages/development.txt`. Installer cette couche séparément si l'installation desktop est déjà terminée :

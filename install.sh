@@ -5,6 +5,9 @@ cd "$(dirname "$0")"
 root=$PWD
 [[ $EUID -ne 0 ]] || { echo 'Run as your desktop user, not root.' >&2; exit 1; }
 command -v rpm-ostree >/dev/null || { echo 'An rpm-ostree-based Fedora Atomic/Wayblue system is required.' >&2; exit 1; }
+expected_release=$(tr -d '\\r\\n' < wayblue.lock)
+actual_release=$(rpm -E %fedora)
+[[ "$expected_release" =~ ^[0-9]+$ && "$actual_release" == "$expected_release" ]] || { echo "This VantaOS revision targets Fedora $expected_release (Wayblue upstream image-version). This system is Fedora $actual_release; do not rebase/install across mismatched major versions." >&2; exit 1; }
 command -v Hyprland >/dev/null || { echo 'Install the upstream Wayblue Hyprland edition first.' >&2; exit 1; }
 case "${1:-}" in
   ""|--packages-only|--config-only) ;;

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Optional local macOS VM preparation. No system changes or guest download.
 set -euo pipefail
+"$(dirname "$0")/check-host.sh"
 [[ $EUID -ne 0 && $(uname -m) == x86_64 ]] || { echo 'Run as a normal user on x86_64 Linux.' >&2; exit 1; }
 for c in git qemu-system-x86_64 qemu-img dmg2img python3; do
   command -v "$c" >/dev/null || { echo "Missing $c; install VantaOS development packages first." >&2; exit 1; }
