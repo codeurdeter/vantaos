@@ -6,73 +6,40 @@ Configuration personnelle de Wayblue Hyprland : un bureau minimaliste orienté n
 
 ## Installation
 
-### 1. Installer Fedora Sway Atomic 44 (ISO de départ)
+### Prérequis
 
-**Attention à la version : Wayblue Hyprland est actuellement construit sur Fedora 44.** Le fichier amont `recipes/recipe-hyprland.yml` indique `image-version: 44`. La page Fedora actuelle peut proposer Sway Atomic 45 : ne prends pas cette ISO pour ensuite rebaser vers l'image Wayblue 44. Les versions majeures doivent correspondre.
+- Un PC x86_64 avec **Fedora Sway Atomic 44** déjà installé.
+- Une connexion Internet et un compte utilisateur avec les droits sudo.
+- Le script ne partitionne pas le disque et n'installe pas Fedora à ta place.
 
-Télécharge l'ISO Fedora Sway Atomic 44 archivée (ancien nom du spin : Sericea) :
+[ISO Fedora Sway Atomic 44](https://download.fedoraproject.org/pub/fedora/linux/releases/44/Sericea/x86_64/iso/Fedora-Sericea-ostree-x86_64-44-1.7.iso) · [Miroir Fedora 44](https://fedora.c3sl.ufpr.br/linux/releases/44/Sericea/x86_64/iso/)
 
-- [ISO Fedora Sway Atomic 44 x86_64 — serveur de téléchargement Fedora](https://download.fedoraproject.org/pub/fedora/linux/releases/44/Sericea/x86_64/iso/Fedora-Sericea-ostree-x86_64-44-1.7.iso)
-- [Répertoire miroir de Fedora 44](https://fedora.c3sl.ufpr.br/linux/releases/44/Sericea/x86_64/iso/)
-- [Recette Wayblue Hyprland — version Fedora utilisée](https://github.com/wayblueorg/wayblue/blob/live/recipes/recipe-hyprland.yml)
+### Installation
 
-Vérifie l'ISO en comparant son SHA-256 à la somme publiée par Fedora :
+Depuis un terminal de Sway Atomic :
 
-```bash
-echo 'acc7de2abc966a3a934a2aaff77f0dec76a2550019b0183bd0be001e3160cdf0  Fedora-Sericea-ostree-x86_64-44-1.7.iso' | sha256sum -c -
-```
-
-Pour une vérification complète de la chaîne de confiance, télécharge aussi le fichier `Fedora-Sericea-44-1.7-x86_64-CHECKSUM` et les certificats OpenPGP Fedora depuis le répertoire officiel, puis vérifie la signature avec `gpgv` avant d'utiliser la somme.
-
-Crée une clé USB bootable avec Fedora Media Writer ou un outil équivalent, démarre le PC dessus et installe Fedora Sway Atomic 44. **Sauvegarde tes données avant : l'installation peut effacer le disque.** Connecte-toi à Internet après l'installation.
-
-Si tu as déjà installé Fedora Sway Atomic 45, **ne lance pas le rebase ci-dessous** : réinstalle la base 44 ou attends que Wayblue publie une image Fedora 45. La recette Wayblue et l'image publiée peuvent évoluer ; vérifie toujours la version amont avant de changer de version.
-
-### 2. Vérifier la version et passer à Wayblue Hyprland
-
-Dans le terminal de Fedora Sway Atomic fraîchement installé, vérifie la version :
-
-```bash
-rpm -E %fedora
-```
-
-Elle doit afficher `44`. Si elle affiche une autre version, arrête-toi : ne mélange pas une base Fedora 45 avec l'image Wayblue Fedora 44.
-
-Premier rebase (phase d'amorçage de la confiance ; l'image n'est pas encore vérifiée par la politique de signature locale) :
-
-```bash
-sudo rpm-ostree rebase ostree-unverified-registry:ghcr.io/wayblueorg/hyprland:latest
-sudo reboot
-```
-
-Après le redémarrage, ouvre un terminal dans Wayblue Hyprland, vérifie encore `rpm -E %fedora` (doit afficher `44`), puis active le canal signé :
-
-```bash
-sudo rpm-ostree rebase ostree-image-signed:docker://ghcr.io/wayblueorg/hyprland:latest
-sudo reboot
-```
-
-Vérifie le résultat :
-
-```bash
-rpm-ostree status
-```
-
-Tu dois maintenant être sur Wayblue Hyprland. Les deux redémarrages ne sont pas optionnels : le premier provisionne la configuration de signature et le compte SDDM requis par Wayblue. Les images Wayblue sont annoncées comme bêta.
-
-### 3. Appliquer VantaOS
-
-Prérequis : Wayblue Hyprland avec rpm-ostree et Hyprland >= 0.57 (API Lua), compte utilisateur avec sudo. Exécuter depuis la session de l'utilisateur, pas en root.
-
-```bash
+`bash
 git clone https://github.com/codeurdeter/vantaos.git
 cd vantaos
 ./install.sh
-```
+`
 
-Si des RPM manquent, le script ajoute les dépôts officiels de Chrome et VS Code et prépare une nouvelle génération locale via rpm-ostree. Redémarrer puis relancer `./install.sh`. Après application des configurations, fermer la session et se reconnecter à Hyprland.
+Le même script reprend automatiquement à la bonne étape selon le système actuellement démarré :
 
-Options : `--packages-only` (dépendances natives) et `--config-only` (configuration sans nouvelle transaction RPM).
+1. Passage de Sway Atomic à Wayblue Hyprland.
+2. Activation de l'image Wayblue signée.
+3. Installation des dépendances RPM.
+4. Installation de Vanta, des applications Flatpak et de la configuration VantaOS.
+
+Après chaque redémarrage, reconnecte-toi, ouvre un terminal, retourne dans `~/vantaos` et relance `./install.sh`. Wayblue demande deux redémarrages ; l'installation des paquets RPM peut en demander un troisième.
+
+Pour vérifier l'étape suivante sans rien modifier :
+
+`bash
+./install.sh --check
+`
+
+L'installation est prévue pour Fedora 44 uniquement, conformément à la version indiquée dans `wayblue.lock et à la recette Wayblue Hyprland. Elle refuse les autres versions majeures au lieu de tenter un rebase risqué. Les configurations utilisateur et système remplacées sont sauvegardées avant modification.
 
 ## Logiciels
 
