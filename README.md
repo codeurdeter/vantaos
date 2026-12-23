@@ -67,7 +67,7 @@ One page or application fills the screen; the bar on the left switches between t
 | Change side, swap, resize | `Super+Left/Right`, with `Shift`, with `Ctrl`; or drag the border (snaps to 1/4, 1/3, 1/2, 2/3, 3/4) |
 | Float a page above the others | Its ⧉ button, `Super+Shift+O`, or drag it out of the bar. `Super+O` shows or hides it |
 | Move or resize a floating page | Drag its contour or a corner; or `Super` + drag, `Super` + right-drag anywhere on it |
-| Keep a page in sight at the bottom of the bar | Drag its row to the bottom, or `Super+W`: any tab, terminal or game, at the width of the bar. It is the page itself: click and type in it. Its tab stays in the list with a mark; the mark or `Super+W` again opens it large |
+| Keep a page in sight in the bar | `Super+W`, or "In the bar" in the options of its tab (right click): it unfolds under its title, several at once. Drag the row to the bottom to keep it there |
 | Close, undo | Cross or `Super+Q`; `Super+Z` |
 | Address | `Super+L` |
 | Clipboard history | `Super+V`: choosing an entry pastes it. Kept in memory only, never what a password manager copies |
