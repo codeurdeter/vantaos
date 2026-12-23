@@ -6,31 +6,45 @@ Configuration personnelle de Wayblue Hyprland : un bureau minimaliste orienté n
 
 ## Installation
 
-### 1. Installer Wayblue Hyprland
+### 1. Télécharger et installer Fedora Sway Atomic (ISO de départ)
 
-Wayblue est un projet communautaire de l'écosystème Fedora Atomic / Universal Blue. Ses images sont considérées comme bêta par le projet.
+**Commence par télécharger l'ISO Fedora Sway Atomic.** C'est cette ISO qu'il faut mettre sur une clé USB et installer sur le PC. Ne cherche pas une ISO Wayblue Hyprland : Wayblue distribue Hyprland comme image système OCI, que l'on installe ensuite par rebase.
 
-- [Télécharger Fedora Sway Atomic (ISO officielle)](https://fedoraproject.org/fr/atomic-desktops/sway/download/)
-- [Instructions Wayblue](https://github.com/wayblueorg/wayblue#installation)
-- [Image Hyprland](https://github.com/wayblueorg/wayblue/pkgs/container/hyprland)
+1. Ouvre la [page officielle Fedora Sway Atomic](https://fedoraproject.org/fr/atomic-desktops/sway/download/).
+2. Télécharge l'ISO **x86_64** pour un PC Intel/AMD classique.
+3. Vérifie le checksum indiqué par Fedora, puis crée une clé USB bootable avec [Fedora Media Writer](https://fedoraproject.org/fr/workstation/download/) ou un outil équivalent.
+4. Démarre le PC sur cette clé USB et installe Fedora Sway Atomic sur le disque. Sauvegarde les données du disque avant l'installation : elle peut les effacer.
+5. Au premier démarrage, connecte-toi à Internet et ouvre un terminal.
 
-Wayblue documente une installation par rebase plutôt que par une ISO dédiée. Installer Fedora Sway Atomic sur la machine, sauvegarder les données, puis suivre les instructions amont. Pour le Dell Latitude 5400 équipé de graphiques Intel, utiliser l'image Hyprland standard, sans variante NVIDIA.
+Fedora Sway Atomic est seulement le système de départ : on le remplacera ensuite par Wayblue Hyprland. Pour le Dell Latitude 5400 équipé de graphiques Intel, utilise l'image Hyprland standard, sans variante NVIDIA.
 
-Premier rebase (phase d'amorçage de la confiance ; l'image n'est pas vérifiée par la politique de signature locale à cette étape) :
+Liens utiles :
+- [Instructions d'installation Wayblue](https://github.com/wayblueorg/wayblue#installation)
+- [Catalogue des images Wayblue Hyprland](https://github.com/wayblueorg/wayblue/pkgs/container/hyprland)
+
+### 2. Passer de Fedora Sway Atomic à Wayblue Hyprland
+
+Dans le terminal de Fedora Sway Atomic fraîchement installé, exécute le premier rebase. Cette première étape amorce la confiance dans le registre ; l'image n'est pas encore vérifiée par la politique de signature locale :
 
 ```bash
 sudo rpm-ostree rebase ostree-unverified-registry:ghcr.io/wayblueorg/hyprland:latest
 sudo reboot
 ```
 
-Après le premier redémarrage, activer le canal signé :
+Après le redémarrage, ouvre un terminal dans Wayblue Hyprland et active le canal signé :
 
 ```bash
 sudo rpm-ostree rebase ostree-image-signed:docker://ghcr.io/wayblueorg/hyprland:latest
 sudo reboot
 ```
 
-Les deux redémarrages sont nécessaires selon Wayblue. Vérifier ensuite `rpm-ostree status`. Pour un autre matériel, consulter les variantes et instructions officielles avant le rebase.
+Vérifie le résultat :
+
+```bash
+rpm-ostree status
+```
+
+Tu dois maintenant être sur Wayblue Hyprland. Les deux redémarrages font partie de la procédure de migration documentée par Wayblue. Consulte toujours les instructions amont pour les variantes matérielles et les changements éventuels de procédure.
 
 ### 2. Appliquer VantaOS
 
