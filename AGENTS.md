@@ -52,6 +52,8 @@ Tabs
 - The reload button is a cross while the page loads, and stops it.
 - Floating pages: flat blocks at the bottom of the bar, no caption, no outline. Windows that float by nature (passwords, file choosers, sign-in windows opened by a page) join them. In front of the others until something behind is clicked or another tab is chosen, never because the pointer moved. A visible contour moves them, the corners resize them. They can be kept in front.
 
+- The bar is as wide as wanted, up to half of the screen; the page at its bottom may take all the height left.
+
 Bottom of the bar
 - One tab or window of any kind (page, video, terminal, game) can be put at the bottom, above the player and the levels: drag its row to "Put it here", `Super+W`, or its menu. Its row leaves the list; the page waits in a narrow hidden window (Chrome refuses less than 510 px) and is shown live over the width of the bar; a page with a video shows the video alone; a game or a player keeps its size and is only reduced. A click opens it full size, another tab sends it back down, the arrow returns it to the list, its upper edge changes its height. It cannot be clicked inside while it is small.
 - Brightness and sound: icon, strip and number in three blocks, the strip filling its whole block, with a clear sun and speaker (it must be obvious which is which). No animation, no change of shape under the pointer. Steps of 5 % down to 1 %; exact values by dragging, scrolling or typing on the number. A click anywhere else leaves the number. The sun switches the night light (it becomes a moon). Muted sound is greyed, no red cross.
