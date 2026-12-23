@@ -1,0 +1,17 @@
+name: Configuration checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          bash -n install.sh
+          find tools dev -name '*.sh' -print0 | xargs -0 -n1 bash -n
+          find files/system/usr/bin -type f -print0 | xargs -0 -n1 bash -n
+          python3 -m compileall -q dev
+          python3 tests/test_android_catalog.py
+          grep -Ex '[0-9a-f]{40}' vanta.lock
+          test ! -e files/system/usr/share/vanta-tab-bridge-src

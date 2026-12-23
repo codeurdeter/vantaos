@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export VANTA_PERSONAL_PROFILE=1
+export VANTA_APPS_JSON="$(cat /etc/vanta/apps.json)"
+export VANTA_CHROME_BIN=vanta-chrome
+export VANTA_BRIDGE_ROOT=/usr/local/share/vanta-tab-bridge
+case "${1:-}" in
+  "") exec /usr/local/share/vanta/linux/start.sh ;;
+  toggle|url|night|pane|merge|search) exec /usr/local/share/vanta/linux/control.sh "$1" ;;
+  *) exit 2 ;;
+esac

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export ANDROID_HOME="${ANDROID_HOME:-$HOME/.local/share/android/sdk}"
+export ANDROID_USER_HOME="${ANDROID_USER_HOME:-$HOME/.config/android}"
+export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.local/share/android/avd}"
+export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+studio="$HOME/.local/opt/android-studio/bin/studio.sh"
+[[ -x "$studio" ]] || { notify-send 'Android Studio' 'Installer avec dev/android/install-studio.sh dans VantaOS.' || true; echo 'Android Studio not installed' >&2; exit 1; }
+exec "$studio" "$@"

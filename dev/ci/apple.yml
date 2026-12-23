@@ -1,0 +1,27 @@
+# Copy into your app repository's .github/workflows/ and adapt the scheme.
+name: Apple build
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Xcode project path
+        required: true
+      scheme:
+        description: Xcode scheme
+        required: true
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    strategy:
+      matrix:
+        destination: ['generic/platform=iOS Simulator', 'generic/platform=macOS']
+      fail-fast: false
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          PROJECT: ${{ inputs.project }}
+          SCHEME: ${{ inputs.scheme }}
+          DEST: ${{ matrix.destination }}
+        run: xcodebuild -project "$PROJECT" -scheme "$SCHEME" -destination "$DEST" CODE_SIGNING_ALLOWED=NO build
