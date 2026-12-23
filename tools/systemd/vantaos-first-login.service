@@ -1,0 +1,13 @@
+[Unit]
+Description=Finish VantaOS user configuration after system installation
+ConditionPathExists=%h/.local/state/vantaos/root-install-complete
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/vantaos-user-setup
+TimeoutStartSec=infinity
+Restart=on-failure
+RestartSec=60
+
+[Install]
+WantedBy=default.target

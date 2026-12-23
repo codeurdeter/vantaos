@@ -1,70 +1,40 @@
 #!/usr/bin/env bash
-# Resumable installer: Fedora Sway Atomic 44 -> Wayblue Hyprland -> VantaOS.
+# Start the resumable VantaOS installer. systemd handles all later boots.
 set -Eeuo pipefail
-
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
-readonly IMAGE="ghcr.io/wayblueorg/hyprland:latest"
-readonly UNVERIFIED="ostree-unverified-registry:$IMAGE"
-readonly SIGNED="ostree-image-signed:docker://$IMAGE"
 
 die() { printf 'ERREUR : %s\n' "$*" >&2; exit 1; }
-info() { printf '\n==> %s\n' "$*"; }
-
-confirm() {
-	local answer
-	[[ -t 0 ]] || die "Lance le script depuis un terminal interactif."
-	read -r -p "$1 [o/N] " answer
-	case "$answer" in
-		o|O|oui|Oui|OUI|y|Y|yes|Yes|YES) ;;
-		*) printf 'Étape annulée. Aucun changement effectué.\n'; exit 0 ;;
-	esac
-}
-
-reboot_prompt() {
-	local answer
-	printf '\nUn redémarrage est nécessaire pour continuer.\n'
-	if [[ ! -t 0 ]]; then
-		printf 'Exécute : sudo systemctl reboot\nPuis relance : cd "%s" && ./install.sh\n' "$ROOT"
-		return
-	fi
-	read -r -p "Redémarrer maintenant ? [o/N] " answer
-	case "$answer" in
-		o|O|oui|Oui|OUI|y|Y|yes|Yes|YES) sudo systemctl reboot ;;
-		*) printf 'Quand tu es prêt : sudo systemctl reboot\nPuis relance : cd "%s" && ./install.sh\n' "$ROOT" ;;
-	esac
-}
-
 usage() {
 	cat <<'EOF'
-VantaOS — installation automatique depuis Fedora Sway Atomic 44.
+VantaOS — installation automatique Fedora 44 / Wayblue Hyprland.
 
 Usage:
-  ./install.sh         Installer Wayblue Hyprland puis VantaOS.
-  ./install.sh --check Vérifier l'étape suivante sans rien modifier.
+  ./install.sh         Lancer l'installation automatique.
+  ./install.sh --check Afficher l'étape suivante sans rien modifier.
   ./install.sh --help  Afficher cette aide.
 
-Après chaque redémarrage, relance simplement ./install.sh.
+Lance cette commande une seule fois. Les étapes suivantes et les redémarrages
+rpm-ostree sont gérés automatiquement par systemd.
 EOF
 }
 
-CHECK_ONLY=0
 case "${1:-}" in
 	--help|-h) usage; exit 0 ;;
 	--check) CHECK_ONLY=1 ;;
-	"") ;;
+	"") CHECK_ONLY=0 ;;
 	*) usage >&2; exit 2 ;;
 esac
 
 [[ "$EUID" -ne 0 ]] || die "Ne lance pas ce script en root."
 [[ "$(uname -m)" == "x86_64" ]] || die "Cette installation nécessite Fedora x86_64."
-
-for file in wayblue.lock vanta.lock packages/native.txt packages/development.txt packages/flatpaks.txt \
+for file in wayblue.lock packages/native.txt packages/development.txt packages/flatpaks.txt \
 	files/system/etc/yum.repos.d/google-chrome.repo files/system/etc/yum.repos.d/vscode.repo \
-	tools/install-system.sh tools/install-user.sh tools/installer-state.py dev/setup-env.sh; do
+	tools/installer-state.py tools/installer-resume.sh tools/installer-user-setup.sh \
+	tools/systemd/vantaos-installer-resume.service tools/systemd/vantaos-first-login.service; do
 	[[ -f "$ROOT/$file" ]] || die "Fichier manquant dans le dépôt : $file"
 done
-for command in rpm rpm-ostree python3 git sudo; do
+for command in rpm rpm-ostree python3 sudo; do
 	command -v "$command" >/dev/null 2>&1 || die "Commande requise absente : $command"
 done
 
@@ -78,69 +48,38 @@ trap 'rm -f "$status_file"' EXIT
 rpm-ostree status --json > "$status_file" || die "Impossible de lire l'état rpm-ostree."
 state="$(python3 "$ROOT/tools/installer-state.py" "$status_file")" || die "Impossible d'identifier le déploiement actif."
 IFS=$'\t' read -r booted_origin staged_origin <<< "$state"
-[[ -n "$booted_origin" ]] || die "Déploiement Fedora actif introuvable."
-
-if [[ "$staged_origin" != "-" ]]; then
-	info "Un déploiement attend déjà un redémarrage."
-	printf 'Déploiement préparé : %s\n' "$staged_origin"
-	if (( CHECK_ONLY )); then
-		printf 'Redémarre, puis relance ./install.sh.\n'
-		exit 0
-	fi
-	reboot_prompt
-	exit 0
-fi
-
-stage=""
-if [[ "$booted_origin" == *"ostree-unverified-registry"* && "$booted_origin" == *"wayblueorg/hyprland"* ]]; then
-	stage="signed-rebase"
-elif [[ "$booted_origin" == *"wayblueorg/hyprland"* ]]; then
-	stage="install"
-elif [[ "$booted_origin" == *"sway-atomic"* || "$booted_origin" == *"sericea"* || "$booted_origin" == *"wayblueorg/sway"* ]]; then
-	stage="initial-rebase"
-else
-	die "Système non pris en charge : $booted_origin. Il faut Fedora Sway Atomic $expected_release ou Wayblue Hyprland."
-fi
 
 if (( CHECK_ONLY )); then
-	case "$stage" in
-		initial-rebase) info "Étape 1 : passage de Sway Atomic à Wayblue Hyprland." ;;
-		signed-rebase) info "Étape 2 : activation de l'image Wayblue signée." ;;
-		install) info "Étape 3 : Wayblue Hyprland est actif ; installation de VantaOS." ;;
-	esac
-	printf 'Déploiement actif : %s\n' "$booted_origin"
+	if [[ "$staged_origin" != "-" ]]; then
+		printf 'Un déploiement attend un redémarrage : %s\n' "$staged_origin"
+	elif [[ "$booted_origin" == *"ostree-unverified-registry"* && "$booted_origin" == *"wayblueorg/hyprland"* ]]; then
+		printf 'Prochaine étape : activation de l’image Wayblue signée.\n'
+	elif [[ "$booted_origin" == *"wayblueorg/hyprland"* ]]; then
+		printf 'Prochaine étape : installation des dépendances et de VantaOS.\n'
+	elif [[ "$booted_origin" == *"sway-atomic"* || "$booted_origin" == *"sericea"* || "$booted_origin" == *"wayblueorg/sway"* ]]; then
+		printf 'Prochaine étape : passage à Wayblue Hyprland.\n'
+	else
+		die "Système non pris en charge : $booted_origin"
+	fi
 	exit 0
 fi
 
-sudo -v
-case "$stage" in
-	initial-rebase)
-		info "Étape 1/3 — préparation de Wayblue Hyprland."
-		printf 'Le système va passer de Sway Atomic à Hyprland. Tes fichiers personnels ne sont pas supprimés.\n'
-		confirm "Préparer le premier rebase Wayblue ?"
-		sudo rpm-ostree rebase "$UNVERIFIED"
-		reboot_prompt
-		exit 0
-		;;
-	signed-rebase)
-		info "Étape 2/3 — activation de l'image Wayblue signée."
-		confirm "Préparer le rebase vers l'image Wayblue signée ?"
-		sudo rpm-ostree rebase "$SIGNED"
-		reboot_prompt
-		exit 0
-		;;
+[[ -n "$booted_origin" ]] || die "Déploiement Fedora actif introuvable."
+if [[ "$booted_origin" != *"wayblueorg/hyprland"* && "$booted_origin" != *"sway-atomic"* && "$booted_origin" != *"sericea"* && "$booted_origin" != *"wayblueorg/sway"* ]]; then
+	die "Système non pris en charge : $booted_origin. Il faut Fedora Sway Atomic 44 ou Wayblue Hyprland."
+fi
+
+printf '\nVantaOS va installer Wayblue Hyprland, les dépendances, Vanta et les configurations.\n'
+printf 'Le PC redémarrera automatiquement pendant les étapes rpm-ostree.\n'
+printf 'Aucun formatage du disque ni suppression des fichiers personnels.\n'
+[[ -t 0 ]] || die "Lance le script depuis un terminal interactif."
+read -r -p "Lancer l’installation complète ? [o/N] " answer
+case "$answer" in
+	o|O|oui|Oui|OUI|y|Y|yes|Yes|YES) ;;
+	*) printf 'Installation annulée.\n'; exit 0 ;;
 esac
 
-[[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] || die "Ouvre un terminal dans ta session Wayblue Hyprland."
-command -v Hyprland >/dev/null 2>&1 || die "Hyprland est absent."
-hyprland_version="$(rpm -q --qf '%{VERSION}' hyprland 2>/dev/null || true)"
-python3 - "$hyprland_version" <<'PY' || die "Hyprland 0.57 minimum est requis."
-import re, sys
-match = re.match(r"(\d+)\.(\d+)", sys.argv[1])
-if not match or tuple(map(int, match.groups())) < (0, 57):
-    raise SystemExit(1)
-PY
-
+sudo -v
 ensure_repo() {
 	local source="$1" destination="$2"
 	if sudo test -e "$destination"; then
@@ -150,53 +89,26 @@ ensure_repo() {
 	fi
 }
 
-info "Vérification des dépôts Chrome et VS Code."
+printf '\n==> Préparation des dépôts Chrome et VS Code.\n'
 ensure_repo "$ROOT/files/system/etc/yum.repos.d/google-chrome.repo" "/etc/yum.repos.d/google-chrome.repo"
 ensure_repo "$ROOT/files/system/etc/yum.repos.d/vscode.repo" "/etc/yum.repos.d/vscode.repo"
 
-mapfile -t packages < <(grep -hEv '^([[:space:]]*#|[[:space:]]*$)' "$ROOT/packages/native.txt" "$ROOT/packages/development.txt")
-(( ${#packages[@]} > 0 )) || die "Aucun paquet RPM trouvé."
-missing=()
-for package in "${packages[@]}"; do
-	[[ "$package" =~ ^[A-Za-z0-9._+-]+$ ]] || die "Nom de paquet invalide : $package"
-	rpm -q -- "$package" >/dev/null 2>&1 || missing+=("$package")
-done
+printf '\n==> Installation du service de reprise automatique.\n'
+config_tmp="$(mktemp)"
+trap 'rm -f "$status_file" "$config_tmp"' EXIT
+python3 - "$ROOT" "$USER" "$HOME" "$expected_release" > "$config_tmp" <<'PY'
+import json
+import sys
+json.dump({"repo": sys.argv[1], "user": sys.argv[2], "home": sys.argv[3], "release": sys.argv[4]}, sys.stdout)
+sys.stdout.write("\n")
+PY
 
-if (( ${#missing[@]} > 0 )); then
-	info "Installation de ${#missing[@]} paquets RPM."
-	printf '  - %s\n' "${missing[@]}"
-	confirm "Installer ces dépendances ?"
-	sudo rpm-ostree install --idempotent "${missing[@]}" || die "Échec de rpm-ostree. Lis l'erreur ci-dessus ; VantaOS n'a pas encore modifié ta session."
-	printf 'Les dépendances sont préparées.\n'
-	reboot_prompt
-	exit 0
-fi
+sudo install -D -m 0644 "$config_tmp" /etc/vantaos-installer.json
+sudo install -D -m 0755 "$ROOT/tools/installer-resume.sh" /usr/local/libexec/vantaos-installer-resume
+sudo install -D -m 0644 "$ROOT/tools/systemd/vantaos-installer-resume.service" /etc/systemd/system/vantaos-installer-resume.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now vantaos-installer-resume.service
 
-for command in google-chrome-stable code flatpak podman rclone tailscale openssl; do
-	command -v "$command" >/dev/null 2>&1 || die "Commande requise absente après installation : $command"
-done
-if ! command -v qs >/dev/null 2>&1 && ! command -v quickshell >/dev/null 2>&1; then
-	die "Quickshell est absent."
-fi
-
-vanta_ref="$(tr -d '[:space:]' < "$ROOT/vanta.lock")"
-[[ "$vanta_ref" =~ ^[0-9a-f]{40}$ ]] || die "vanta.lock ne contient pas un SHA Git valide."
-info "Téléchargement de la version Vanta verrouillée."
-vanta_src="$(mktemp -d)"
-trap 'rm -rf "$vanta_src" "$status_file"' EXIT
-git -C "$vanta_src" init -q
-git -C "$vanta_src" fetch --depth 1 https://github.com/codeurdeter/vanta.git "$vanta_ref"
-git -C "$vanta_src" checkout -q --detach FETCH_HEAD
-[[ "$(git -C "$vanta_src" rev-parse HEAD)" == "$vanta_ref" ]] || die "La révision Vanta téléchargée ne correspond pas à vanta.lock."
-
-info "Installation des composants système VantaOS."
-sudo bash "$ROOT/tools/install-system.sh" "$vanta_src"
-info "Installation des applications et de la configuration utilisateur."
-bash "$ROOT/tools/install-user.sh"
-info "Configuration de l'environnement de développement."
-bash "$ROOT/dev/setup-env.sh"
-
-printf '\nVantaOS est installé.\n'
-printf 'Déconnecte-toi puis reconnecte-toi à Hyprland pour charger la configuration.\n'
-printf 'Les anciennes configurations sont sauvegardées dans ~/.local/state/vantaos/original et /var/lib/vantaos/original.\n'
-printf 'Google Drive : lance rclone config, crée un remote nommé google, puis démarre rclone-drive.service.\n'
+printf '\nLe service d’installation est lancé.\n'
+printf 'Il continuera automatiquement après les redémarrages et terminera la configuration à ta prochaine session.\n'
+printf 'Pour suivre les étapes : journalctl -fu vantaos-installer-resume.service\n'

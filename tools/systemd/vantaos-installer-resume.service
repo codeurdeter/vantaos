@@ -1,0 +1,13 @@
+[Unit]
+Description=Resume the VantaOS installation after rpm-ostree deployments
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/etc/vantaos-installer.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/vantaos-installer-resume
+TimeoutStartSec=infinity
+
+[Install]
+WantedBy=multi-user.target
