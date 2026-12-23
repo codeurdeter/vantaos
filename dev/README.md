@@ -39,17 +39,6 @@ flutter build web
 
 Flutter/Dart provient du canal stable officiel. Pour TypeScript, React/React Native/Expo, utiliser le gestionnaire de paquets et les versions définis par le projet ; ne pas installer globalement toutes les CLI. Android natif et Android TV/Wear utilisent le SDK Google. Flutter iOS nécessite macOS/Xcode ; Flutter Windows nécessite Windows et Visual Studio. Les export templates Godot sont gérés depuis Godot, selon la version du moteur. Configurer les chemins Java/Android SDK dans ses paramètres d'export.
 
-## Windows
-
-C/C++ en x86-64 :
-
-```bash
-cmake -S . -B build-windows -DCMAKE_TOOLCHAIN_FILE=/chemin/vers/vantaos/dev/windows/mingw64.cmake
-cmake --build build-windows
-```
-
-.NET multiplateforme : `dotnet publish -c Release -r win-x64 --self-contained true` selon le projet. WPF/WinForms, MSVC, Windows SDK, MSIX et tests natifs nécessitent un environnement Windows pour une validation fiable ; utiliser le modèle CI Windows ou une VM Windows licite. Go : `GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build` pour les projets sans CGo. Pour Rust, installer la cible x86_64-pc-windows-gnu avec rustup si le projet utilise rustup, et utiliser MinGW comme linker ; le compilateur Fedora Rust ne fournit pas automatiquement toutes les cibles.
-
 ## Apple : VM locale
 
 Utiliser [OSX-KVM](https://github.com/kholia/OSX-KVM) avec QEMU/KVM, selon les conditions de licence Apple. Aucun runner macOS. Voir [apple/README.md](apple/README.md). Lancer `./dev/apple/prepare-vm.sh`, préparer l'invité en suivant la documentation amont, puis `./dev/apple/start-vm.sh`. Le script de compilation Xcode est destiné à l'intérieur de macOS. Swift sur Linux ne remplace pas les SDK Apple.
@@ -62,6 +51,5 @@ Utiliser [OSX-KVM](https://github.com/kholia/OSX-KVM) avec QEMU/KVM, selon les c
 - https://developer.android.com/studio/run/emulator-acceleration
 - https://docs.flutter.dev/get-started/install
 - https://developer.apple.com/xcode/system-requirements/
-- https://docs.github.com/en/actions/concepts/runners/github-hosted-runners
 
 Les scripts sont préparés pour Fedora Atomic x86_64 et n'ont pas encore été exécutés sur le Dell.

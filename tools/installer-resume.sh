@@ -103,7 +103,7 @@ git -C "$vanta_src" checkout -q --detach FETCH_HEAD
 
 log "Installation des composants système VantaOS."
 log "Construction du service de la barre."
-(cd "$vanta_src/service" && CARGO_HOME="$vanta_src/.cargo" cargo build --release --locked)
+(cd "$vanta_src" && CARGO_HOME="$vanta_src/.cargo" cargo build --release --locked)
 bash "$ROOT/tools/install-system.sh" "$vanta_src"
 
 uid="$(id -u "$TARGET_USER")"

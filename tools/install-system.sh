@@ -4,8 +4,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 src=files/system
 vanta_src=${1:?Pass the pinned Vanta source directory}
-[[ -x "$vanta_src/service/target/release/vanta-service" ]] || { echo "Build it first: cargo build --release --locked in $vanta_src/service" >&2; exit 1; }
-[[ -f "$vanta_src/linux/start.sh" && -f "$vanta_src/extension/manifest.json" ]] || exit 1
+vanta=$vanta_src/target/release/vanta
+[[ -x "$vanta" ]] || { echo "Build it first: cargo build --release --locked in $vanta_src" >&2; exit 1; }
+[[ -f "$vanta_src/bar/shell.qml" && -f "$vanta_src/extension/manifest.json" ]] || exit 1
 # Do not overwrite pre-existing commands/config belonging to other projects.
 install -d /usr/local/bin /usr/local/share/vanta-bar /etc/vanta /var/lib/vantaos
 chmod 700 /var/lib/vantaos
@@ -36,16 +37,13 @@ for f in "$src"/etc/vanta/*; do
   save "$target"; install -m644 "$f" "$target"
 done
 # Install the pinned independent application.
-install -d -m755 /usr/local/share/vanta/{linux,extension}
-for part in linux extension; do
-  for f in "$vanta_src/$part/"*; do
-    [[ -f "$f" ]] || continue
-    mode=644; [[ "$f" == *.sh ]] && mode=755
-    install -m "$mode" "$f" "/usr/local/share/vanta/$part/$(basename "$f")"
-  done
-done
-# The program behind the bar, built beforehand.
-install -Dm755 "$vanta_src/service/target/release/vanta-service" /usr/local/share/vanta/bin/vanta-service
+app=/usr/local/share/vanta
+install -d -m755 "$app"/{bin,bar/parts,bar/pages}
+for part in . parts pages; do install -m644 "$vanta_src/bar/$part/"*.* "$app/bar/$part/"; done
+# The program that starts it and does the rest, built beforehand.
+install -m755 "$vanta" "$app/bin/vanta"
+# What earlier versions had put there.
+rm -rf -- "$app/linux" "$app/extension" "$app/bin/vanta-service"
 # The desktop before the programs: weight of its session, and the right to a higher priority.
 for f in etc/systemd/system/session-.scope.d/50-vanta.conf etc/security/limits.d/90-vanta.conf; do
   save "/$f"; install -Dm644 "$src/$f" "/$f"
@@ -66,7 +64,7 @@ chmod 600 "$key"
 openssl rsa -in "$key" -check -noout >/dev/null
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
-VANTA_CRX_KEY_FILE="$key" python3 "$vanta_src/tools/build_crx.py" "$vanta_src/extension" "$stage"
+VANTA_CRX_KEY_FILE="$key" "$vanta" pack "$vanta_src/extension" "$stage"
 chmod -R a+rX "$stage"
 chmod 755 "$stage"
 install -d -m755 /usr/local/share/vanta-tab-bridge

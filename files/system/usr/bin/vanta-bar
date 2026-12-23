@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 # Live mode (vanta-dev on) runs the source folders instead of the installed copies.
-etc=/etc/vanta app=/usr/local/share/vanta live=${XDG_CONFIG_HOME:-$HOME/.config}/vanta/dev
-if [[ -f $live ]] && mapfile -t sources < "$live" && [[ -f ${sources[0]:-}/files/system/etc/vanta/apps.json && -f ${sources[1]:-}/linux/start.sh ]]; then
-  etc=${sources[0]}/files/system/etc/vanta app=${sources[1]}
+etc=/etc/vanta vanta=/usr/local/share/vanta/bin/vanta live=${XDG_CONFIG_HOME:-$HOME/.config}/vanta/dev
+if [[ -f $live ]] && mapfile -t sources < "$live" && [[ -f ${sources[0]:-}/files/system/etc/vanta/apps.json && -x ${sources[1]:-}/target/release/vanta ]]; then
+  etc=${sources[0]}/files/system/etc/vanta vanta=${sources[1]}/target/release/vanta
 fi
 export VANTA_PERSONAL_PROFILE=1 QS_ICON_THEME=${QS_ICON_THEME:-Papirus}
 export VANTA_APPS_JSON="$(cat "$etc/apps.json")"
@@ -16,7 +16,7 @@ case "${1:-}" in
     flock -n 9 || exit 0
     # It answers even when the processor is busy; what it opens gets its ordinary priority back.
     if [[ $(nice) == 0 ]] && renice -n -11 -p $$ >/dev/null 2>&1; then export VANTA_NICE=11; fi
-    while hyprctl version >/dev/null 2>&1; do "$app/linux/start.sh" 9>&- || true; sleep .5; done ;;
-  toggle|url|night|pane|merge|search|split|close|settings|keys) exec "$app/linux/control.sh" "$1" ;;
+    while hyprctl version >/dev/null 2>&1; do "$vanta" start 9>&- || true; sleep .5; done ;;
+  toggle|url|night|pane|merge|search|split|close|settings|keys) exec "$vanta" "$1" ;;
   *) exit 2 ;;
 esac

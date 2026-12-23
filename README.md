@@ -161,7 +161,6 @@ Le script ne réinstalle pas les RPM déjà présents. Il n'ajoute ni Firefox, n
 | Linux | GCC, Clang/LLVM, CMake, Ninja, Meson, Make, GDB/LLDB, Python, Go, Rust, .NET, Swift |
 | Android | OpenJDK 25 natif (JDK 17/21 séparés selon le projet), Kotlin/Gradle via le wrapper des projets, SDK, NDK, CMake, ADB, Android Studio |
 | Android / Google TV / Wear OS | Émulateur officiel Google, accélération KVM, images stables x86_64 sélectionnées selon le catalogue SDK |
-| Windows | MinGW-w64 32/64 bits, CMake cross-compilation, .NET, Go ; runner Windows pour MSVC/WPF/SDK spécifiques |
 | iOS / iPadOS / macOS / watchOS / tvOS | Édition de code sous Linux ; compilation Xcode sur un Mac. OSX-KVM est réservé à un hôte Apple compatible et reste expérimental ; pas pris en charge sur le Dell |
 | Multiplateforme | Godot, Flutter/Dart, Node.js/TypeScript via projets, Podman, Git et GitHub CLI |
 
@@ -190,7 +189,7 @@ vanta-android-studio
 
 Les chemins réels de l'archive et du hash sont à adapter. SDK et AVD sont stockés sous `~/.local/share/android`, pas dans de nouveaux dossiers visibles du HOME. Le script SDK choisit des images stables et tente de créer VantaPhone, VantaTablet, VantaTV et VantaWatch, si les profils matériels correspondants existent. Il privilégie Google TV ; si l'image n'est pas disponible, il utilise Android TV et le signale dans la liste des paquets. Une image Automotive est téléchargée si disponible ; la création de son AVD se fait dans Device Manager. Les licences restent à accepter interactivement. Les SDK/API/NDK exacts doivent être choisis selon les besoins du projet.
 
-**Apple :** Xcode, les SDK Apple et les simulateurs iPhone/iPad/Apple Watch/Apple TV ne sont pas fournis nativement sous Linux. Le projet [OSX-KVM](https://github.com/kholia/OSX-KVM) est l'option locale expérimentale : `./dev/apple/prepare-vm.sh`, puis suivre [le guide Apple local](dev/apple/README.md) et lancer `./dev/apple/start-vm.sh` après préparation de l'invité. `dev/apple/build.sh` s'exécute dans macOS avec Xcode. Aucun runner macOS n'est prévu. Le modèle `dev/ci/windows.yml` reste disponible. La licence Apple limite macOS virtualisé à du matériel Apple compatible ; le Dell ne remplit pas ces conditions standard. La signature et publication App Store ou Windows restent à configurer par projet.
+**Apple :** Xcode, les SDK Apple et les simulateurs iPhone/iPad/Apple Watch/Apple TV ne sont pas fournis nativement sous Linux. Le projet [OSX-KVM](https://github.com/kholia/OSX-KVM) est l'option locale expérimentale : `./dev/apple/prepare-vm.sh`, puis suivre [le guide Apple local](dev/apple/README.md) et lancer `./dev/apple/start-vm.sh` après préparation de l'invité. `dev/apple/build.sh` s'exécute dans macOS avec Xcode. Aucun runner macOS n'est prévu. La licence Apple limite macOS virtualisé à du matériel Apple compatible ; le Dell ne remplit pas ces conditions standard. La signature et publication App Store ou Windows restent à configurer par projet.
 
 Voir [dev/README.md](dev/README.md) pour les commandes, les limites et l'accélération des émulateurs.
 
@@ -296,9 +295,8 @@ files/system/    Configuration personnelle et utilitaires
 dev/             SDK, émulateurs, compilation multiplateforme
 tools/           Installation système/utilisateur
 tests/           Tests de configuration
-.github/         Vérifications du code source
 ```
 
-Les tests de syntaxe et de sélection SDK ne valident pas l'installation sur un système Fedora réel. Les dépendances RPM, la configuration Hyprland, les AVD, l'intégration matérielle et la VM macOS locale et les builds Mac/Windows restent à tester. Les anciens profils matériels ne sont pas appliqués automatiquement.
+Les tests de syntaxe et de sélection SDK ne valident pas l'installation sur un système Fedora réel. Les dépendances RPM, la configuration Hyprland, les AVD, l'intégration matérielle et la VM macOS locale restent à tester. Les anciens profils matériels ne sont pas appliqués automatiquement.
 
 Archives historiques : [ventaos](https://github.com/codeurdeter/ventaos), [archive/image-build](https://github.com/codeurdeter/ventaos/tree/archive/image-build).

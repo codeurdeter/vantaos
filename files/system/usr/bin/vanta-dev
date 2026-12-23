@@ -4,7 +4,7 @@
 #   vanta-dev off                            back to the installed version
 #   vanta-dev restart | status
 #   vanta-dev install                        make the installed version match the sources (asks the password)
-# Saving a sidebar file (linux/*.qml, *.js) or hyprland.lua applies at once. Only the Chrome
+# Saving a sidebar file (bar/*.qml, *.js) or hyprland.lua applies at once. Only the Chrome
 # extension and files under /etc or /usr still need the installer, because they are system-wide.
 set -euo pipefail
 config=${XDG_CONFIG_HOME:-$HOME/.config}
@@ -13,7 +13,7 @@ restart() {
   hyprctl reload >/dev/null
   # Stop the supervisor first, then its sidebar, of this session only.
   local lock=$XDG_RUNTIME_DIR/vanta-bar-$HYPRLAND_INSTANCE_SIGNATURE.lock pid
-  for pid in $(pgrep -u "$UID" -f '(vanta-bar|linux/shell\.qml)$'); do
+  for pid in $(pgrep -u "$UID" -f '(vanta-bar|/shell\.qml)$'); do
     grep -qzx "HYPRLAND_INSTANCE_SIGNATURE=$HYPRLAND_INSTANCE_SIGNATURE" "/proc/$pid/environ" 2>/dev/null && kill "$pid" || true
   done
   for ((i=0;i<30;i++)); do flock -n "$lock" true 2>/dev/null && break; sleep .1; done
@@ -23,7 +23,7 @@ restart() {
 case "${1:-status}" in
   on)
     os=$(realpath -e "${2:-$HOME/vantaos}") app=$(realpath -e "${3:-$HOME/projects/vanta}")
-    [[ -f $os/files/system/etc/vanta/hyprland.lua && -f $app/linux/shell.qml ]] || { echo "Sources introuvables : $os, $app" >&2; exit 1; }
+    [[ -f $os/files/system/etc/vanta/hyprland.lua && -f $app/bar/shell.qml ]] || { echo "Sources introuvables : $os, $app" >&2; exit 1; }
     mkdir -p "$config/vanta" "$config/hypr"
     printf '%s\n%s\n' "$os" "$app" > "$marker"
     ln -sfn "$os/files/system/etc/vanta/hyprland.lua" "$live"
@@ -35,7 +35,7 @@ case "${1:-status}" in
   restart) restart ;;
   install)
     mapfile -t sources < <(cat "$marker" 2>/dev/null || printf '%s\n%s\n' "$HOME/vantaos" "$HOME/projects/vanta")
-    ! command -v cargo >/dev/null || (cd "${sources[1]}/service" && nice cargo build --release --locked)
+    ! command -v cargo >/dev/null || nice cargo build --release --locked --manifest-path "${sources[1]}/Cargo.toml"
     pkexec bash "$(realpath -e "${sources[0]}")/tools/update.sh" "$(realpath -e "${sources[1]}")"
     echo 'Installed. Restart Chrome (chrome://restart) to load the new extension.' ;;
   status) if [[ -f $marker ]]; then echo 'Live mode:'; cat "$marker"; else echo 'Installed version.'; fi ;;
