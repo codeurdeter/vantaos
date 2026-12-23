@@ -67,10 +67,14 @@ One page or application fills the screen; the bar on the left switches between t
 | Change side, swap, resize | `Super+Left/Right`, with `Shift`, with `Ctrl`; or drag the border (snaps to 1/4, 1/3, 1/2, 2/3, 3/4) |
 | Float a page above the others | Its ⧉ button, `Super+Shift+O`, or drag it out of the bar. `Super+O` shows or hides it, `Super+P` keeps it in front |
 | Move or resize a floating page | Drag its contour or a corner; or `Super` + drag, `Super` + right-drag anywhere on it |
+| Keep a page in sight at the bottom of the bar | Drag its row to the bottom, or `Super+W`: any tab, terminal or game, shown live over the width of the bar, a video alone. A click opens it, `Super+W` again puts it back in the list |
 | Close, undo | Cross or `Super+Q`; `Super+Z` |
 | Address | `Super+L` |
 | Clipboard history | `Super+V`: choosing an entry pastes it. Kept in memory only, never what a password manager copies |
 | Notifications | At the bottom of the bar until you remove them; all of them behind the bell (`Super+A`) |
+| Player and sound | At the bottom: previous, pause, next, the moment of the video and its own volume. A click on the speaker opens the mixer |
+| Copy text from the screen | `Super+Print`, then draw around it |
+| Ask Claude | End the question with `?` in "Go to…" (needs Claude Code) |
 | Brightness, sound | Drag or scroll the lines (5 % steps); drag, scroll or click the number for an exact value |
 | Settings | Bottom right, or `Super+I`: captures, sound output, microphone, keyboard light, night light, zoom, power |
 | Date | Click it: ready-made formats, or your own |
@@ -78,7 +82,7 @@ One page or application fills the screen; the bar on the left switches between t
 | Lock | `Super+Escape`; by itself after five minutes without activity and before sleep |
 | Full screen without the bar | `F11` |
 
-What you type in "Go to…" is sent to Google for its proposals, as Chrome's own address bar does. The Chrome history is only read on this computer.
+What you type in "Go to…" is sent to Google for its proposals, as Chrome's own address bar does. The Chrome history is only read on this computer. A question to Claude is sent to Anthropic, only when you choose it. For a page put at the bottom of the bar, the extension looks for the place of its video; it reads nothing else, and only that page.
 
 If the lock screen ever refuses to open, switch to a text console (`Ctrl+Alt+F3`), log in and run `pkill -USR1 hyprlock`.
 

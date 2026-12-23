@@ -49,3 +49,6 @@ waydroid
 gnome-keyring
 polkit-kde
 fontawesome-6-free-fonts
+tesseract
+tesseract-langpack-fra
+kde-connect

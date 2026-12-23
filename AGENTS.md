@@ -33,31 +33,46 @@ Every request, refusal and taste the owner states goes here, in the same turn, s
 
 General
 - Flat, monochrome (black, greys, white; no colour), English interface, no rounded corners or button effects, no tooltips, no wasted pixels. Beautiful and ergonomic at the same time: frequent buttons are large and never move.
+- Everything is a flat block, edge to edge, from the top buttons to the bottom line and inside every panel (`Stack`, `Cells`, `Line`, `Tool`). Between two blocks, and between the bar and what is on its right: one black line of one real pixel, two only from a zoom of 200 % or on a very dense screen, the same thickness everywhere (`Px.gap`). All sizes are whole real pixels (`Px.at`), never a Layout, which rounds to logical ones.
+- The desktop has to be beautiful and need very little: measure memory and processor before and after a change. A rewrite in Rust was discussed (December 23): the whole bar is about 110 MB and under 1 % of one core, Chrome takes gigabytes, so tabs that sleep win far more than another language.
+- Changing the screen zoom redraws everything sharply: `vanta-zoom` prefers the values where the screen divides into whole pixels (125, 133, 150, 160, 167, 175, 188, 200).
 - When speed and memory conflict, speed wins. The owner likes to see work in progress live: send each tested step to the running desktop.
 - One view fills the screen; side by side only on request, new pane on the right. Application windows carry no close/maximize/minimize buttons: the bar does that.
 
 Top of the bar
-- Five equal cells in the corner of the screen: back, forward, reload, new tab, new terminal. Below them one field, "Go to…" (never called Search): a black outlined box with a magnifier, clearly different from a tab.
-- That field does everything (there is no separate "Open"): applications by use, open pages, commands, sums, files, projects, Chrome history (read locally), Google proposals, and completion like Chrome: "what" + Enter goes to web.whatsapp.com. A page already open is shown rather than loaded again. It has a cross to leave.
+- Five equal cells in the corner of the screen: back, forward, reload, new tab, new terminal. Below them one field, "Go to…" (never called Search): one flat slab with a magnifier, a little lighter than a tab, focused or not. No outline, no relief ("Windows XP").
+- That field does everything (there is no separate "Open"): applications by use, open pages, commands, sums, files, projects, questions to Claude (a question mark or "Ask Claude"; no local model, no Voxtype), Chrome history (read locally), Google proposals, and completion like Chrome: "what" + Enter goes to web.whatsapp.com. A page already open is shown rather than loaded again. It has a cross to leave.
 - A short press on Super opens it; holding Super never does, and shows the row numbers at once.
 - Choosing Chrome opens a new tab with the keyboard in the field, never the first pinned tab.
 
 Tabs
-- Blocks 32 px high, 14 px text, a one-pixel line between them, always-visible cross (30 px was too small, 34 too big). Being tried (December 23): text only, no icons (`rowIcons` in shell.qml).
+- Blocks 32 px high, 14 px text, a one-pixel line between them, always-visible cross (30 px was too small, 34 too big). Text only, no icons (`rowIcons` in shell.qml), and the chosen tab is never bold.
 - A pinned tab is an ordinary tab that has no cross and cannot be closed; Super+Q on it goes to the previous page (`vanta-close` always asks the bar).
 - Numbered places: Super+3 with fewer tabs makes a third place; what opens there takes it. Super+Shift+3 moves the tab there and leaves its old place empty. Empty places are only remembered, never drawn: the list shows no "Empty" rows, except the place being looked at. The numbers shown while Super is held tell the real places.
-- Floating pages: outlined cards at the bottom of the bar, no caption. In front of the others until something behind is clicked or another tab is chosen, never because the pointer moved. A visible contour moves them, the corners resize them. They can be kept in front.
+- The reload button is a cross while the page loads, and stops it.
+- Floating pages: flat blocks at the bottom of the bar, no caption, no outline. Windows that float by nature (passwords, file choosers, sign-in windows opened by a page) join them. In front of the others until something behind is clicked or another tab is chosen, never because the pointer moved. A visible contour moves them, the corners resize them. They can be kept in front.
 
 Bottom of the bar
-- Brightness and sound: two thin lines, one above the other, with a clear sun and speaker (it must be obvious which is which) and no box behind the number. No animation, no change of shape under the pointer, no superfluous pixel. Steps of 5 % down to 1 %; exact values by dragging, scrolling or typing on the number. A click anywhere else leaves the number. The sun switches the night light (it becomes a moon). Muted sound is greyed, no red cross.
+- One tab or window of any kind (page, video, terminal, game) can be put at the bottom, above the player and the levels: drag its row to "Put it here", `Super+W`, or its menu. Its row leaves the list; the page waits in a narrow hidden window (Chrome refuses less than 510 px) and is shown live over the width of the bar; a page with a video shows the video alone; a game or a player keeps its size and is only reduced. A click opens it full size, another tab sends it back down, the arrow returns it to the list, its upper edge changes its height. It cannot be clicked inside while it is small.
+- Brightness and sound: icon, strip and number in three blocks, the strip filling its whole block, with a clear sun and speaker (it must be obvious which is which). No animation, no change of shape under the pointer. Steps of 5 % down to 1 %; exact values by dragging, scrolling or typing on the number. A click anywhere else leaves the number. The sun switches the night light (it becomes a moon). Muted sound is greyed, no red cross.
 - Date, battery, bell, clipboard and settings always hold on one line, time first at the far left; the date loses its last words rather than wrapping. The battery is a picture with its number inside, away from the date.
 - Panels (settings, battery, clipboard, notifications, date, Wi-Fi, Bluetooth, shortcuts) all rise from the bottom, one at a time, and are left by a large cross, Escape, their icon, or a click anywhere outside. The same goes for the right-click menu.
 - Settings show everything at once, no "More", and nothing useless (no date, no list of things that work): links, captures, sound output, microphone, keyboard light, night light, zoom, power.
 - Notifications have a zone at the bottom of the bar, never over the screen: unfolded when they arrive, then one line each until removed. The bell is always visible.
 - The date is one format string with ordered presets and a short list of codes.
-- The media line shows what Chrome or Firefox is playing.
+- The player shows its title, previous, play and next, a strip with the time (click to move in the video), and its own volume. A click on the speaker opens the mixer: one level per application, output, microphone.
+- Phone panel through KDE Connect. The firewall (ports 1714-1764) is closed until the owner chooses for which network.
+- Super+Print copies the text of an area of the screen.
+
+This machine
+- Touchpad scrolling is not "natural". Time zone Europe/Lisbon.
+
+Publishing
+- The desktop environment is meant to be open source and usable by others; VantaOS is the owner's own machine and may stay rough. NEXT TASK, asked on December 23 with full rights on the GitHub account: separate them properly. The session (Hyprland configuration, lock, idle, `vanta-*` commands, session start) has to leave vantaos for the Vanta side, with an installer that works on a normal distribution; vantaos keeps the image, the packages and personal choices. New repositories are allowed when they really help.
+- Asked too: one password for the disk and the account, typed once at start.
 
 Refused or impossible, do not propose again
+- `Quickshell.Hyprland` `Hyprland.toplevels`: it can crash the whole bar when it starts (Quickshell 0.2.1). `ToplevelManager` is safe. An `Icon` whose effect depends on its loading crashes it too when the zoom changes.
 - `google-chrome --kiosk`: it hides the full screen messages but also disables the right-click menu (tested December 23, Chrome 159).
 - Chrome shows "To exit full screen, press and hold Esc" in every new window that becomes full screen, whoever asks for it (extension, compositor or Chrome itself).
 

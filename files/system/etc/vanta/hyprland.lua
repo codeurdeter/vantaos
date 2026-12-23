@@ -38,16 +38,18 @@ hl.config({
     debug = {disable_scale_checks = true},
     misc = {disable_hyprland_logo = true, disable_splash_rendering = true, force_default_wallpaper = 0, background_color = "rgb(0b0b0e)"},
     -- follow_mouse 2: scrolling works under the pointer, typing only moves on click.
-    input = {kb_layout = "fr", kb_options = "ctrl:nocaps", follow_mouse = 2, touchpad = {tap_to_click = true, natural_scroll = true, disable_while_typing = true}},
+    input = {kb_layout = "fr", kb_options = "ctrl:nocaps", follow_mouse = 2, touchpad = {tap_to_click = true, natural_scroll = false, disable_while_typing = true}},
 })
 
 -- Dialogs and floating video stay above the current view.
-hl.window_rule({name="vanta-own-view", match={class="negative:.*xfce-polkit.*",initial_title="negative:^(Open File|Save File|Ouvrir|Enregistrer.*|Sign in.*|Picture.in.[Pp]icture|Incrustation vidéo|Image dans l.image)$",float=false}, workspace="emptynm"})
+hl.window_rule({name="vanta-own-view", match={class="negative:.*(xfce-polkit|xdg-desktop-portal|impl.portal).*",initial_title="negative:^(Open File|Save File|Ouvrir|Enregistrer.*|Sign in.*|Picture.in.[Pp]icture|Incrustation vidéo|Image dans l.image)$",float=false}, workspace="emptynm"})
 hl.window_rule({name="vanta-chrome", match={class="^(google-chrome|google-chrome-stable)$", initial_title=".*Google Chrome.*"}, tile=true, fullscreen_state="0 2", focus_on_activate=true})
 hl.window_rule({name="vanta-video", match={initial_title="^(Picture.in.[Pp]icture|Incrustation vidéo|Image dans l.image)$"}, float=true, pin=true, size="480 270", move="monitor_w-500 monitor_h-290"})
-hl.window_rule({name="vanta-dialogs",match={initial_title="^(Open File|Save File|Ouvrir|Enregistrer.*|Sign in.*)$"},float=true,center=true})
+hl.window_rule({name="vanta-dialogs",match={initial_title="^(Open File|Save File|Ouvrir|Enregistrer.*|Sign in.*)$"},float=true,center=true,size="900 620"})
 
-hl.window_rule({name="vanta-password", match={class="^(.*[Xx]fce-polkit.*)$"}, float=true, center=true, stay_focused=true})
+-- The bar gives every window that floats by itself a frame and a card (welcome() in shell.qml).
+hl.window_rule({name="vanta-chooser", match={class="^(xdg-desktop-portal.*|org.freedesktop.impl.portal.*)$"}, float=true, center=true, size="900 620"})
+hl.window_rule({name="vanta-password", match={class="^(.*[Xx]fce-polkit.*)$"}, float=true, center=true, stay_focused=true, pin=true})
 -- A page taken out of its Chrome window does not always get the client state from the rule.
 hl.on("window.open", function(w)
     if w.class:match("^google%-chrome") and not w.floating and w.fullscreen_client ~= 2 then
@@ -121,6 +123,7 @@ bar("SUPER + SHIFT + T","merge","Gather all tabs")
 bar("SUPER + O","float","Show or hide the floating page")
 bar("SUPER + SHIFT + O","floatpage","Float this page, or put it back")
 bar("SUPER + P","floatkeep","Keep it in front")
+bar("SUPER + W","low","Put the page at the bottom of the bar, or back in the list")
 bar("SUPER + mouse:272","floatmove","Move it (drag)")
 bar("SUPER + mouse:273","floatsize","Resize it (drag)")
 
@@ -161,3 +164,4 @@ bar("XF86MonBrightnessUp","brighter",nil,{repeating=true,locked=true})
 bar("XF86MonBrightnessDown","darker",nil,{repeating=true,locked=true})
 exec("Print","vanta-shot area",{description="Capture an area"})
 exec("SHIFT + Print","vanta-shot full",{description="Capture the screen"})
+exec("SUPER + Print","vanta-shot text",{description="Copy text from the screen"})
