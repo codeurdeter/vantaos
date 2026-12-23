@@ -35,6 +35,7 @@ case "${1:-status}" in
   restart) restart ;;
   install)
     mapfile -t sources < <(cat "$marker" 2>/dev/null || printf '%s\n%s\n' "$HOME/vantaos" "$HOME/projects/vanta")
+    ! command -v cargo >/dev/null || (cd "${sources[1]}/service" && nice cargo build --release --locked)
     pkexec bash "$(realpath -e "${sources[0]}")/tools/update.sh" "$(realpath -e "${sources[1]}")"
     echo 'Installed. Restart Chrome (chrome://restart) to load the new extension.' ;;
   status) if [[ -f $marker ]]; then echo 'Live mode:'; cat "$marker"; else echo 'Installed version.'; fi ;;

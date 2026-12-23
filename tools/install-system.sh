@@ -43,6 +43,10 @@ for part in core linux extension; do
     install -m "$mode" "$f" "/usr/local/share/vanta/$part/$(basename "$f")"
   done
 done
+# The part written in Rust, built beforehand by the user (cargo build --release in service/). The bar works without it.
+if [[ -x "$vanta_src/service/target/release/vanta-service" ]]; then
+  install -Dm755 "$vanta_src/service/target/release/vanta-service" /usr/local/share/vanta/bin/vanta-service
+fi
 # The desktop before the programs: weight of its session, and the right to a higher priority.
 for f in etc/systemd/system/session-.scope.d/50-vanta.conf etc/security/limits.d/90-vanta.conf; do
   save "/$f"; install -Dm644 "$src/$f" "/$f"
