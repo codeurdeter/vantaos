@@ -8,7 +8,6 @@ readonly CONFIG="/etc/vantaos-installer.json"
 
 mapfile -t settings < <(python3 - "$CONFIG" <<'PY'
 import json
-import shlex
 import sys
 with open(sys.argv[1], encoding="utf-8") as stream:
     config = json.load(stream)
@@ -16,7 +15,7 @@ for key in ("repo", "user", "home"):
     value = config.get(key)
     if not isinstance(value, str) or not value:
         raise SystemExit(f"Invalid installer setting: {key}")
-    print(shlex.quote(value))
+    print(value)
 PY
 )
 (( ${#settings[@]} == 3 )) || { echo "Invalid installer configuration." >&2; exit 1; }

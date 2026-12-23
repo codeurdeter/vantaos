@@ -32,7 +32,7 @@ C'est la seule commande à lancer. L'installateur installe un service systemd qu
 4. Installation système de VantaOS.
 5. Installation de la configuration utilisateur et des applications Flatpak à l'ouverture de session.
 
-**Tu n'as pas à relancer `./install.sh après les redémarrages.** Le PC redémarre automatiquement lorsque rpm-ostree prépare une nouvelle génération. La dernière étape utilisateur se lance automatiquement à la prochaine ouverture de session.
+**Tu n'as pas à relancer `./install.sh` après les redémarrages.** Le PC redémarre automatiquement lorsque rpm-ostree prépare une nouvelle génération. La dernière étape utilisateur se lance automatiquement à la prochaine ouverture de session.
 
 Pour vérifier l'étape suivante sans rien modifier :
 
@@ -46,7 +46,7 @@ Pour suivre l'installation :
 journalctl -fu vantaos-installer-resume.service
 ```
 
-L'installation est prévue pour Fedora 44 uniquement, conformément à `wayblue.lock et à la recette Wayblue Hyprland. Elle refuse les autres versions majeures au lieu de tenter un rebase risqué. Les configurations utilisateur et système remplacées sont sauvegardées avant modification.
+L'installation est prévue pour Fedora 44 uniquement, conformément à `wayblue.lock` et à la recette Wayblue Hyprland. Elle refuse les autres versions majeures au lieu de tenter un rebase risqué. Les configurations utilisateur et système remplacées sont sauvegardées avant modification.
 
 ## Logiciels
 

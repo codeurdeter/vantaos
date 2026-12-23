@@ -96,7 +96,9 @@ ensure_repo "$ROOT/files/system/etc/yum.repos.d/vscode.repo" "/etc/yum.repos.d/v
 printf '\n==> Installation du service de reprise automatique.\n'
 config_tmp="$(mktemp)"
 trap 'rm -f "$status_file" "$config_tmp"' EXIT
-python3 - "$ROOT" "$USER" "$HOME" "$expected_release" > "$config_tmp" <<'PY'
+installer_user="$(id -un)"
+installer_home="$(getent passwd "$installer_user" | cut -d: -f6)"
+python3 - "$ROOT" "$installer_user" "$installer_home" "$expected_release" > "$config_tmp" <<'PY'
 import json
 import sys
 json.dump({"repo": sys.argv[1], "user": sys.argv[2], "home": sys.argv[3], "release": sys.argv[4]}, sys.stdout)
