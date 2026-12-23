@@ -46,7 +46,7 @@ rpm-ostree status
 
 Tu dois maintenant être sur Wayblue Hyprland. Les deux redémarrages font partie de la procédure de migration documentée par Wayblue. Consulte toujours les instructions amont pour les variantes matérielles et les changements éventuels de procédure.
 
-### 2. Appliquer VantaOS
+### 3. Appliquer VantaOS
 
 Prérequis : Wayblue Hyprland avec rpm-ostree et Hyprland >= 0.57 (API Lua), compte utilisateur avec sudo. Exécuter depuis la session de l'utilisateur, pas en root.
 
