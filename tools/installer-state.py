@@ -10,8 +10,8 @@ from typing import Any
 
 def deployment_reference(deployment: dict[str, Any]) -> str:
     return str(
-        deployment.get("origin")
-        or deployment.get("container-image-reference")
+        deployment.get("container-image-reference")
+        or deployment.get("origin")
         or deployment.get("id")
         or ""
     )

@@ -30,7 +30,7 @@ esac
 [[ "$(uname -m)" == "x86_64" ]] || die "Cette installation nécessite Fedora x86_64."
 for file in wayblue.lock packages/native.txt packages/development.txt packages/flatpaks.txt \
 	files/system/etc/yum.repos.d/google-chrome.repo files/system/etc/yum.repos.d/vscode.repo \
-	tools/installer-state.py tools/installer-resume.sh tools/installer-user-setup.sh \
+	tools/installer-state.py tools/rpm-helpers.sh tools/installer-resume.sh tools/installer-user-setup.sh \
 	tools/systemd/vantaos-installer-resume.service tools/systemd/vantaos-first-login.service; do
 	[[ -f "$ROOT/$file" ]] || die "Fichier manquant dans le dépôt : $file"
 done

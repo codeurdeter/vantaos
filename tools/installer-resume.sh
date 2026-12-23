@@ -27,12 +27,16 @@ EXPECTED_RELEASE="${settings[3]}"
 log() { printf '\n[VantaOS] %s\n' "$*"; }
 fail() { log "ERREUR : $*"; exit 1; }
 reboot() {
+	local pending
+	pending=$(vanta_pending_deployment) || fail "Impossible de vérifier le déploiement."
+	[[ "$pending" == yes ]] || fail "Aucun nouveau déploiement préparé. Aucun redémarrage demandé."
 	log "Cette étape est prête. Redémarrage automatique."
 	systemctl reboot
 }
 
 [[ -d "$ROOT" ]] || fail "Dépôt introuvable : $ROOT"
 [[ -f "$ROOT/wayblue.lock" && -f "$ROOT/vanta.lock" ]] || fail "Le dépôt VantaOS est incomplet."
+source "$ROOT/tools/rpm-helpers.sh"
 [[ "$(rpm -E %fedora)" == "$EXPECTED_RELEASE" ]] || fail "Cette configuration cible Fedora $EXPECTED_RELEASE."
 id "$TARGET_USER" >/dev/null 2>&1 || fail "Compte utilisateur introuvable : $TARGET_USER"
 [[ "$(getent passwd "$TARGET_USER" | cut -d: -f6)" == "$TARGET_HOME" ]] || fail "Le HOME configuré ne correspond pas au compte utilisateur."
@@ -71,7 +75,7 @@ mapfile -t packages < <(grep -hEv '^([[:space:]]*#|[[:space:]]*$)' "$ROOT/packag
 missing=()
 for package in "${packages[@]}"; do
 	[[ "$package" =~ ^[A-Za-z0-9._+-]+$ ]] || fail "Nom de paquet invalide : $package"
-	rpm -q -- "$package" >/dev/null 2>&1 || missing+=("$package")
+	vanta_package_present "$package" || missing+=("$package")
 done
 
 if (( ${#missing[@]} > 0 )); then
@@ -83,6 +87,10 @@ if (( ${#missing[@]} > 0 )); then
 fi
 
 log "Toutes les dépendances RPM sont présentes."
+for cmd in wget node npm google-chrome-stable code python3 openssl rclone flatpak podman; do
+  command -v "$cmd" >/dev/null || fail "Commande absente : $cmd"
+done
+command -v qs >/dev/null || command -v quickshell >/dev/null || fail "Quickshell absent."
 vanta_ref="$(tr -d '[:space:]' < "$ROOT/vanta.lock")"
 [[ "$vanta_ref" =~ ^[0-9a-f]{40}$ ]] || fail "vanta.lock est invalide."
 

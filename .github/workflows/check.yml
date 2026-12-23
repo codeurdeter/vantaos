@@ -13,6 +13,7 @@ jobs:
           find files/system/usr/bin -type f -print0 | xargs -0 -n1 bash -n
           python3 -m compileall -q dev
           python3 -m unittest discover -s tests -p 'test_*.py'
+          bash tests/test_rpm_helpers.sh
           grep -Ex '[0-9a-f]{40}' vanta.lock
           grep -Ex '44' wayblue.lock
           test "$(tr -d '\r\n' < wayblue.lock)" = 44
