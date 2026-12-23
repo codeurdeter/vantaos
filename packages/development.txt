@@ -50,3 +50,8 @@ libxcrypt-compat
 valgrind
 strace
 perf
+qemu-system-x86
+qemu-img
+edk2-ovmf
+python3-requests
+dmg2img

@@ -48,15 +48,9 @@ cmake --build build-windows
 
 .NET multiplateforme : `dotnet publish -c Release -r win-x64 --self-contained true` selon le projet. WPF/WinForms, MSVC, Windows SDK, MSIX et tests natifs nécessitent un environnement Windows pour une validation fiable ; utiliser le modèle CI Windows ou une VM Windows licite. Go : `GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build` pour les projets sans CGo. Pour Rust, installer la cible x86_64-pc-windows-gnu avec rustup si le projet utilise rustup, et utiliser MinGW comme linker ; le compilateur Fedora Rust ne fournit pas automatiquement toutes les cibles.
 
-## Apple
+## Apple : VM locale
 
-Swift sur Linux sert au code multiplateforme (Swift Package Manager, backend, logique métier). Il ne fournit pas SwiftUI, UIKit, AppKit, Xcode ou les SDK Apple. Sur un Mac compatible, installer Xcode et les simulateurs via Settings > Components. Exécuter depuis le projet :
-
-```bash
-/path/to/vantaos/dev/apple/build.sh App.xcodeproj App ios build/apple
-```
-
-Cibles acceptées : ios, macos, watchos, tvos. Pour iPad, utiliser les destinations iOS Simulator. Le script produit un build Debug non signé ; pour archive/distribution, configurer certificats, profils, compte Apple et notarisation selon le projet. Un Mac distant via SSH/Tailscale ou GitHub Actions macOS peut servir de serveur de compilation ; aucune clé n'est stockée ici. Ne synchroniser aucun projet automatiquement.
+Utiliser [OSX-KVM](https://github.com/kholia/OSX-KVM) avec QEMU/KVM, selon les conditions de licence Apple. Aucun runner macOS. Voir [apple/README.md](apple/README.md). Lancer `./dev/apple/prepare-vm.sh`, préparer l'invité en suivant la documentation amont, puis `./dev/apple/start-vm.sh`. Le script de compilation Xcode est destiné à l'intérieur de macOS. Swift sur Linux ne remplace pas les SDK Apple.
 
 ## Documentation officielle
 

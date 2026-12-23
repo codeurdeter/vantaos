@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Run on a real Mac with Xcode selected, in the project's working directory.
+# Run inside macOS with Xcode selected, in the project's working directory.
 set -euo pipefail
-[[ $(uname -s) == Darwin ]] || { echo 'Apple SDK build must run on macOS (local Mac or macOS runner).' >&2; exit 1; }
+[[ $(uname -s) == Darwin ]] || { echo 'Apple SDK build must run inside macOS (Xcode required).' >&2; exit 1; }
 [[ $# == 4 ]] || { echo 'Usage: build.sh project.xcodeproj|workspace.xcworkspace SCHEME ios|macos|watchos|tvos OUTPUT_DIR' >&2; exit 2; }
 project=$1; scheme=$2; output=$4
 case "$project" in *.xcodeproj) kind=-project;; *.xcworkspace) kind=-workspace;; *) exit 2;; esac

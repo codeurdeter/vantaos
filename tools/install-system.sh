@@ -63,6 +63,11 @@ cp -a "$stage/." /usr/local/share/vanta-tab-bridge/
 policy=/etc/opt/chrome/policies/managed/vanta-os.json
 save "$policy"
 install -Dm644 "$stage/policy.json" "$policy"
+# French AZERTY for the login screen and consoles; Hyprland also sets ctrl:nocaps.
+save /etc/X11/xorg.conf.d/00-keyboard.conf
+save /etc/vconsole.conf
+localectl --no-convert set-x11-keymap fr pc105 "" ctrl:nocaps
+localectl --no-convert set-keymap fr
 # Keep upstream OS updates, firewall, SSH, display manager and power daemon unchanged.
 # Tailscale is a normal service; no authentication is performed here.
 systemctl enable --now tailscaled.service

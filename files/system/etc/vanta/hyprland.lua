@@ -4,7 +4,7 @@ hl.config({
     decoration = { rounding = 0, blur = {enabled = false}, shadow = {enabled = false} },
     animations = {enabled = false},
     misc = {vfr = true, disable_hyprland_logo = true, force_default_wallpaper = 0, background_color = "rgb(0b0b0e)"},
-    input = {kb_layout = "fr", touchpad = {tap_to_click = true, natural_scroll = true, disable_while_typing = true}},
+    input = {kb_layout = "fr", kb_options = "ctrl:nocaps", touchpad = {tap_to_click = true, natural_scroll = true, disable_while_typing = true}},
 })
 hl.window_rule({name="vanta-chrome", match={class="^(google-chrome|google-chrome-stable)$", initial_title=".*Google Chrome.*"}, tile=true, fullscreen_state="0 2", sync_fullscreen=false})
 hl.window_rule({name="vanta-dialogs",match={initial_title="^(Open File|Save File|Ouvrir|Enregistrer.*|Sign in.*)$"},float=true,center=true})
