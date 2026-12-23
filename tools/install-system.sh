@@ -43,6 +43,9 @@ for part in core linux extension; do
     install -m "$mode" "$f" "/usr/local/share/vanta/$part/$(basename "$f")"
   done
 done
+# French console keyboard; Hyprland separately configures XKB for graphical sessions.
+save /etc/vconsole.conf
+install -Dm644 "$src/etc/vconsole.conf" /etc/vconsole.conf
 # Permanent extension identity is local to this machine, not a CI secret.
 key=/var/lib/vantaos/chrome.key
 umask 077
