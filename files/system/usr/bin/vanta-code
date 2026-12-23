@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# VS Code in Chrome: one server always ready on this computer, each folder in its own tab.
+#   vanta-code [FOLDER|FILE[:LINE]]...   opens it, or goes to its tab when it is already open (also as "code")
+#   vanta-code serve                     the server itself (vanta-code.service)
+#   vanta-code --OPTION...               given to VS Code as it is, for example --install-extension NAME
+set -euo pipefail
+home=${XDG_DATA_HOME:-$HOME/.local/share}/vantaos/code token=${XDG_CONFIG_HOME:-$HOME/.config}/vanta/code-token
+address=127.0.0.1:${VANTA_CODE_PORT:-9990}
+fetch() {
+  local get url sum
+  get=$(mktemp -d "$home/get.XXXXXX")
+  curl -fsS --max-time 20 https://update.code.visualstudio.com/api/update/cli-alpine-x64/stable/latest -o "$get/latest.json"
+  url=$(jq -r .url "$get/latest.json") sum=$(jq -r .sha256hash "$get/latest.json")
+  [[ $url == https://vscode.download.prss.microsoft.com/* && $sum =~ ^[0-9a-f]{64}$ ]] || { echo "Unexpected answer from Microsoft" >&2; return 1; }
+  curl -fsSL "$url" -o "$get/cli.tar.gz"
+  echo "$sum  $get/cli.tar.gz" | sha256sum -c --quiet -
+  tar -xzf "$get/cli.tar.gz" -C "$get" --no-same-owner code
+  chmod 755 "$get/code"; mv -fT "$get/code" "$home/code"
+  rm -f "$get/latest.json" "$get/cli.tar.gz"; rmdir "$get"
+}
+if [[ ${1:-} == serve ]]; then
+  mkdir -p "$home/data" "$(dirname "$token")"
+  # A program in a page could type in the terminal of VS Code: nothing opens without this secret, kept by Chrome in a cookie.
+  [[ -s $token ]] || (umask 077; head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$token")
+  chmod 600 "$token"
+  # First look: dark and without what this desktop already shows. Yours to change afterwards.
+  settings=$home/data/data/Machine/settings.json
+  if [[ ! -e $settings ]]; then mkdir -p "$(dirname "$settings")"; cp /etc/vanta/code-settings.json "$settings" 2>/dev/null || cp "$(dirname "$(realpath "$0")")/../../etc/vanta/code-settings.json" "$settings" 2>/dev/null || true; fi
+  # The program that starts the server: looked for again every month. The server itself always follows the last version.
+  if [[ ! -x $home/code ]]; then fetch; elif [[ -n $(find "$home/code" -mtime +30) ]]; then fetch || touch "$home/code"; fi
+  # Asked until it answers, so that the server is there before the first tab (the first time, it is downloaded).
+  (for ((i=0;i<300;i++)); do
+    [[ $(printf 'cookie = "vscode-tkn=%s"\n' "$(<"$token")" | curl -s --max-time 120 -o /dev/null -w '%{http_code}' -K - "http://$address/") == 200 ]] && break
+    sleep 1
+  done) &
+  exec "$home/code" serve-web --host "${address%:*}" --port "${address#*:}" --connection-token-file "$token" \
+    --accept-server-license-terms --disable-telemetry --cli-data-dir "$home/cli" --server-data-dir "$home/data"
+fi
+paths=() goto=0
+for a in "$@"; do
+  case $a in
+    -r|-n|--reuse-window|--new-window) ;;
+    -g|--goto) goto=1 ;;
+    -w|--wait) echo "VS Code opens in Chrome: it cannot tell when a file is closed (--wait)." >&2; exit 1 ;;
+    -*)
+      server=$(ls -td "$home"/cli/serve-web/*/bin/code-server 2>/dev/null | head -1)
+      [[ -n $server ]] || { echo "The server is not there yet: systemctl --user start vanta-code" >&2; exit 1; }
+      exec "$server" --server-data-dir "$home/data" "$@" ;;
+    file://*) paths+=("$(python3 -Ic 'import sys,urllib.parse as u;print(u.unquote(u.urlparse(sys.argv[1]).path))' "$a")") ;;
+    *) paths+=("$a") ;;
+  esac
+done
+systemctl --user start vanta-code.service
+for ((i=0;i<100;i++)); do curl -s --max-time 2 -o /dev/null "http://$address/version" && break; sleep .1; done
+# One tab for each folder, one more for files alone.
+python3 -I - "$address" "$token" "$goto" "$PWD" "${paths[@]}" <<'PY' | while IFS= read -r url; do
+import json, os, sys, urllib.parse as u
+address, token, goto, here, *paths = sys.argv[1:]
+secret = open(token).read().strip()
+folders, files = [], []
+for p in paths:
+    line = ''
+    if not os.path.exists(os.path.join(here, p)):
+        head, *rest = p.split(':')
+        if rest and all(r.isdigit() for r in rest): p, line = head, ':' + ':'.join(rest)
+    full = os.path.realpath(os.path.join(here, os.path.expanduser(p)))
+    (folders if os.path.isdir(full) or full.endswith('.code-workspace') else files).append(full + line)
+def page(**what): print(f'http://{address}/?' + u.urlencode({'tkn': secret, **what}, quote_via=u.quote, safe='/'))
+for f in folders: page(**{'workspace' if f.endswith('.code-workspace') else 'folder': f})
+if files:
+    load = [['openFile', f'vscode-remote://{address}' + u.quote(f, safe='/:')] for f in files]
+    if any(':' in os.path.basename(f) for f in files): load.append(['gotoLineMode', 'true'])
+    page(ew='true', payload=json.dumps(load))
+if not paths: page()
+PY
+  vanta-open "$url" || vanta-chrome "$url"
+done

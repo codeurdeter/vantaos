@@ -1,6 +1,5 @@
 # Install only missing packages. Upstream kernel/Mesa/Hyprland and update tools stay untouched.
 google-chrome-stable
-code
 quickshell
 hyprsunset
 grim

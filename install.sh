@@ -29,7 +29,7 @@ esac
 [[ "$EUID" -ne 0 ]] || die "Ne lance pas ce script en root."
 [[ "$(uname -m)" == "x86_64" ]] || die "Cette installation nécessite Fedora x86_64."
 for file in wayblue.lock packages/native.txt packages/development.txt packages/flatpaks.txt \
-	files/system/etc/yum.repos.d/google-chrome.repo files/system/etc/yum.repos.d/vscode.repo \
+	files/system/etc/yum.repos.d/google-chrome.repo \
 	tools/installer-state.py tools/rpm-helpers.sh tools/installer-resume.sh tools/installer-user-setup.sh \
 	tools/systemd/vantaos-installer-resume.service tools/systemd/vantaos-first-login.service; do
 	[[ -f "$ROOT/$file" ]] || die "Fichier manquant dans le dépôt : $file"
@@ -89,9 +89,8 @@ ensure_repo() {
 	fi
 }
 
-printf '\n==> Préparation des dépôts Chrome et VS Code.\n'
+printf '\n==> Préparation du dépôt Chrome.\n'
 ensure_repo "$ROOT/files/system/etc/yum.repos.d/google-chrome.repo" "/etc/yum.repos.d/google-chrome.repo"
-ensure_repo "$ROOT/files/system/etc/yum.repos.d/vscode.repo" "/etc/yum.repos.d/vscode.repo"
 
 printf '\n==> Installation du service de reprise automatique.\n'
 config_tmp="$(mktemp)"

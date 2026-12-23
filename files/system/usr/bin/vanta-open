@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# vanta-open URL: this page in Chrome, through the bar: goes to its tab when it is already open. Fails without the bar.
+set -eu
+[[ ${1:-} =~ ^https?:// ]] || { sed -n 2p "$0"; exit 2; }
+qs=$(command -v qs || command -v quickshell)
+mapfile -t dev < "${XDG_CONFIG_HOME:-$HOME/.config}/vanta/dev" 2>/dev/null || dev=()
+for dir in "${dev[1]:-}" /usr/local/share/vanta /usr/share/vanta; do
+  [[ -f $dir/linux/shell.qml ]] || continue
+  [[ $("$qs" -p "$dir/linux/shell.qml" ipc call vanta page "$1" 2>/dev/null) == ok ]] && exit 0
+done
+exit 1

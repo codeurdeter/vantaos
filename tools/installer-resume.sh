@@ -87,7 +87,7 @@ if (( ${#missing[@]} > 0 )); then
 fi
 
 log "Toutes les dépendances RPM sont présentes."
-for cmd in wget node npm google-chrome-stable code python3 openssl rclone flatpak podman; do
+for cmd in wget node npm google-chrome-stable cargo python3 openssl rclone flatpak podman; do
   command -v "$cmd" >/dev/null || fail "Commande absente : $cmd"
 done
 command -v qs >/dev/null || command -v quickshell >/dev/null || fail "Quickshell absent."
@@ -102,6 +102,8 @@ git -C "$vanta_src" checkout -q --detach FETCH_HEAD
 [[ "$(git -C "$vanta_src" rev-parse HEAD)" == "$vanta_ref" ]] || fail "La révision Vanta ne correspond pas à vanta.lock."
 
 log "Installation des composants système VantaOS."
+log "Construction du service de la barre."
+(cd "$vanta_src/service" && CARGO_HOME="$vanta_src/.cargo" cargo build --release --locked)
 bash "$ROOT/tools/install-system.sh" "$vanta_src"
 
 uid="$(id -u "$TARGET_USER")"

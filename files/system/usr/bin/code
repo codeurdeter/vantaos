@@ -1,0 +1,3 @@
+#!/bin/sh
+# "code" opens VS Code in Chrome.
+exec vanta-code "$@"

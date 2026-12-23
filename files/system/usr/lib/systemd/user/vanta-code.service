@@ -1,0 +1,13 @@
+[Unit]
+Description=VS Code for Chrome, always ready
+[Service]
+# What it prints holds the secret.
+StandardOutput=null
+ExecStart=/usr/bin/env vanta-code serve
+Restart=on-failure
+RestartSec=5
+# After Chrome and the desktop when the processor is busy.
+Slice=app.slice
+Nice=5
+[Install]
+WantedBy=default.target

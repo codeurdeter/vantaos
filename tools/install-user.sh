@@ -27,8 +27,10 @@ for f in "$src"/usr/lib/systemd/user/*.service "$src"/usr/lib/systemd/user/*.tim
   put "$f" "$config/systemd/user/$(basename "$f")"
 done
 systemctl --user daemon-reload
-systemctl --user enable rclone-drive.service
+systemctl --user enable rclone-drive.service vanta-code.service
 systemctl --user enable --now vanta-flatpak-update.timer
+# VS Code opens in a tab of Chrome.
+put "$src/usr/share/applications/com.microsoft.VSCode.desktop" "${XDG_DATA_HOME:-$HOME/.local/share}/applications/com.microsoft.VSCode.desktop"
 mkdir -p "$config/foot" "$config/gtk-3.0" "$config/gtk-4.0"
 for pair in "foot.ini:foot/foot.ini" "gtk-settings.ini:gtk-3.0/settings.ini" "gtk-settings.ini:gtk-4.0/settings.ini"; do
   from=${pair%%:*}; to=${pair#*:}

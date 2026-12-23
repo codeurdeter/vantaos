@@ -4,7 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 src=files/system
 vanta_src=${1:?Pass the pinned Vanta source directory}
-[[ -f "$vanta_src/core/bridge.py" && -f "$vanta_src/linux/start.sh" && -f "$vanta_src/extension/manifest.json" ]] || exit 1
+[[ -x "$vanta_src/service/target/release/vanta-service" ]] || { echo "Build it first: cargo build --release --locked in $vanta_src/service" >&2; exit 1; }
+[[ -f "$vanta_src/linux/start.sh" && -f "$vanta_src/extension/manifest.json" ]] || exit 1
 # Do not overwrite pre-existing commands/config belonging to other projects.
 install -d /usr/local/bin /usr/local/share/vanta-bar /etc/vanta /var/lib/vantaos
 chmod 700 /var/lib/vantaos
@@ -17,7 +18,7 @@ save() {
     cp -a -- "$target" "$original"
   fi
 }
-for f in "$src"/usr/bin/vanta-* "$src"/usr/bin/install-hearthstone; do
+for f in "$src"/usr/bin/vanta-* "$src"/usr/bin/install-hearthstone "$src"/usr/bin/code; do
   name=$(basename "$f")
   target="/usr/local/bin/$name"
   save "$target"
@@ -35,18 +36,16 @@ for f in "$src"/etc/vanta/*; do
   save "$target"; install -m644 "$f" "$target"
 done
 # Install the pinned independent application.
-install -d -m755 /usr/local/share/vanta/{core,linux,extension}
-for part in core linux extension; do
+install -d -m755 /usr/local/share/vanta/{linux,extension}
+for part in linux extension; do
   for f in "$vanta_src/$part/"*; do
     [[ -f "$f" ]] || continue
     mode=644; [[ "$f" == *.sh ]] && mode=755
     install -m "$mode" "$f" "/usr/local/share/vanta/$part/$(basename "$f")"
   done
 done
-# The part written in Rust, built beforehand by the user (cargo build --release in service/). The bar works without it.
-if [[ -x "$vanta_src/service/target/release/vanta-service" ]]; then
-  install -Dm755 "$vanta_src/service/target/release/vanta-service" /usr/local/share/vanta/bin/vanta-service
-fi
+# The program behind the bar, built beforehand.
+install -Dm755 "$vanta_src/service/target/release/vanta-service" /usr/local/share/vanta/bin/vanta-service
 # The desktop before the programs: weight of its session, and the right to a higher priority.
 for f in etc/systemd/system/session-.scope.d/50-vanta.conf etc/security/limits.d/90-vanta.conf; do
   save "/$f"; install -Dm644 "$src/$f" "/$f"
