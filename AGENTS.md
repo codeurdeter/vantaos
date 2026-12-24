@@ -47,6 +47,7 @@ Top of the bar
 - Five equal cells in the corner of the screen, in this order (owner, December 23): new terminal, new tab, reload, back, forward. Below them one field, "Go to…" (never called Search): one flat slab with a magnifier, a little lighter than a tab, focused or not. No outline, no relief ("Windows XP").
 - That field does everything (there is no separate "Open"): applications by use, open pages, commands, sums, files, projects, questions to Claude (a question mark or "Ask Claude"; no local model, no Voxtype), Chrome history (read locally), Google proposals, and completion like Chrome: "what" + Enter goes to web.whatsapp.com. A page already open is shown rather than loaded again. It has a cross to leave.
 - A short press on Super opens it; holding Super never does, and shows the row numbers at once.
+- A row opens its page when the mouse button goes DOWN, like the tabs of Chrome, not when it comes up (December 24): 1 to 5 ms on the test desktop instead of the time the finger stays down (about 100). A tab that is dragged stays open wherever it is put in the bar. The page of before comes back in two cases only: the tab is taken out over the screen (it is put on that page or beside it), or it is dropped on another space. Rows that already show their page, and blocks, still wait for the button to come up.
 - Choosing Chrome opens a new tab with the keyboard in the field, never the first pinned tab.
 
 Tabs
@@ -115,6 +116,7 @@ Publishing
 Refused or impossible, do not propose again
 - `google-chrome --kiosk`: it hides the full screen messages but also disables the right-click menu (tested December 23, Chrome 159).
 - Chrome shows "To exit full screen, press and hold Esc" in every new window that becomes full screen, whoever asks for it. No setting removes it (`PressAndHoldEscToExitBrowserFullscreen` only changes the words). Answer since December 24: a window always ready (see "The window kept ready"). It can still be seen in a window that Chrome opens by itself, and the round cross that comes at the very top of a page of the screen cannot be removed.
+- "Download started. To see it, press and hold Esc": removed on the owner's request (December 24). The extension (3.11.0, rights `downloads` and `downloads.ui`) calls `chrome.downloads.setUiOptions({enabled:false})` at every start; Chrome then shows nothing about downloads. The list stays in Go to, "Chrome downloads".
 - Redrawing hidden pages in the background after the edge of the bar was pulled, or the one under the pointer: tried, refused by the owner (December 24). A page that is hidden is left alone; it takes its new size when it is shown.
 - Disabling the protection that stops the processor (`BD PROCHOT`): dangerous, and useless since `vanta-watts`.
 - A plugin inside Hyprland, or our own compositor: a crash would close the session, and the switch of page already takes a single picture.
@@ -137,6 +139,9 @@ Parts and who talks to whom
 - The extension (`extension/worker.js`) knows the tabs of Chrome; it speaks to the bar itself on 127.0.0.1:9999, and proves who it is by its origin. Hyprland only knows windows, Chrome only tabs: they are matched by title and order (`map_windows`).
 - `~/.config/vanta/settings.json` holds the settings, `~/.local/state/vanta/session.json` the rows, groups, sides and pages of the bar, to find them again after a restart.
 - Keys: `hl.dsp.global("vanta:NAME")` goes straight to the bar, no program is started. Orders from a terminal: `vanta toggle | settings | search | page NAME...`.
+
+The button held while the page changes
+- Hyprland lets go of every held button when it changes the view (`releaseAllMouseButtons` in `changeWorkspace`), and gives the pointer to the page: the bar hears a release that did not happen, and a drag would stop there. While `Hover::quick` is set the bar ignores it; the real release comes from the shortcut "click" (`mouse:272`, non consuming), and outside of the bar the pointer is read with `cursorpos` (`follow_far`).
 
 Full screen without full screen
 - Chrome hides its own tabs only when it believes it is full screen: `fullscreen_state` internal 0, client 2. Pages in the bar are windows of the kind popup, without tabs, the only ones Chrome lets be narrow; there client is 0. A page of the bar that asks for the full screen (video, game) gets it inside its own place (`window.fullscreen` in hyprland.lua).
