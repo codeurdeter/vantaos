@@ -104,8 +104,12 @@ bar("SUPER + Down","next","Next tab",{repeating=true})
 -- Key positions of the digit row, so that Shift is not needed on AZERTY.
 for n = 1,9 do bar("SUPER + code:"..(9+n),"row"..n,"Go to tab") end
 for n = 1,9 do bar("SUPER + SHIFT + code:"..(9+n),"place"..n,"Move the tab there") end
-hl.bind("SUPER + Tab",hl.dsp.focus({last=true}),{description="Last tab"})
-hl.bind("ALT + Tab",hl.dsp.focus({last=true}))
+-- The pages in the order they were seen: the one before, then one further at each Tab while Alt (or the Windows key) is held.
+bar("SUPER + Tab","tab","Last tabs, one more each time")
+bar("ALT + Tab","tab")
+bar("SUPER + SHIFT + Tab","tabback")
+bar("ALT + SHIFT + Tab","tabback")
+bar("Alt_L","alt",nil,{non_consuming=true,ignore_mods=true})
 bar("SUPER + SHIFT + Up","up","Move the tab",{repeating=true})
 bar("SUPER + SHIFT + Down","down","Move the tab",{repeating=true})
 
