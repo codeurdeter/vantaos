@@ -16,7 +16,15 @@ case "${1:-}" in
     flock -n 9 || exit 0
     # It answers even when the processor is busy; what it opens gets its ordinary priority back.
     if [[ $(nice) == 0 ]] && renice -n -11 -p $$ >/dev/null 2>&1; then export VANTA_NICE=11; fi
-    while hyprctl version >/dev/null 2>&1; do "$vanta" start 9>&- || true; sleep .5; done ;;
+    # Three falls in a row, each soon after its start: the old bar takes over until the next session.
+    falls=0
+    while hyprctl version >/dev/null 2>&1; do
+      from=$SECONDS
+      "$vanta" start 9>&- || true
+      if ((SECONDS - from < 15)); then falls=$((falls+1)); else falls=0; fi
+      if ((falls >= 3)); then export VANTA_BAR=qml; fi
+      sleep .5
+    done ;;
   toggle|url|night|pane|merge|search|split|close|settings|keys) exec "$vanta" "$1" ;;
   *) exit 2 ;;
 esac
