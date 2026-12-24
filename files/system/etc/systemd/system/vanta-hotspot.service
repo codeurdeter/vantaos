@@ -1,0 +1,10 @@
+[Unit]
+Description=Vanta: Wi-Fi hotspot
+# Started and stopped by vanta-hotspot, never at boot (rights: 50-vanta-hotspot.rules).
+
+[Service]
+ExecStart=/usr/local/bin/vanta-hotspot-run
+ExecStopPost=/usr/local/bin/vanta-hotspot-run clean
+RuntimeDirectory=vanta-hotspot
+RuntimeDirectoryMode=0700
+TimeoutStopSec=5

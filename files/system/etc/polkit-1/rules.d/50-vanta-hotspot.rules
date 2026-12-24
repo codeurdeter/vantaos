@@ -1,0 +1,6 @@
+// The button of the hotspot asks for no password: administrators may start and stop this one service, nothing else.
+polkit.addRule(function(action, subject) {
+  if (action.id == "org.freedesktop.systemd1.manage-units" && action.lookup("unit") == "vanta-hotspot.service" &&
+      ["start", "stop"].indexOf(action.lookup("verb")) >= 0 && subject.isInGroup("wheel"))
+    return polkit.Result.YES;
+});

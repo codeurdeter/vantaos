@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Shares the connection of this computer over Wi-Fi, while it stays on its own Wi-Fi.
+#   vanta-hotspot on [NAME PASSWORD]   a new name or password is remembered (asks for the one of the computer)
+#   vanta-hotspot off | toggle | status
+# One card does both, but only on one channel, and it may not start a network at 5 GHz: the computer moves to the 2.4 GHz
+# side of its own network while this is on, and goes back afterwards. What needs root is in vanta-hotspot-run.
+set -euo pipefail
+export LC_ALL=C
+card=hotspot0 unit=vanta-hotspot.service own=/etc/vanta/hotspot
+moved=${XDG_RUNTIME_DIR:?}/vanta-hotspot.moved
+say() { echo "$1"; notify-send -a Hotspot "${2:-Hotspot}" "$1" 2>/dev/null || true; }
+wifi=$(for d in /sys/class/net/*/phy80211; do d=${d%/phy80211}; [[ ${d##*/} == "$card" ]] || { echo "${d##*/}"; break; }; done)
+running() { [[ $(cat /sys/class/net/$card/operstate 2>/dev/null) == up ]]; }
+frequency() { iw dev "$wifi" link | awk '$1=="freq:" {print int($2)}'; }
+stop() {
+  systemctl --no-ask-password stop "$unit" 2>/dev/null || true
+  if [[ -s $moved ]]; then
+    local id band
+    read -r id band < "$moved" || true
+    rm -f "$moved"
+    nmcli connection modify --temporary "$id" 802-11-wireless.band "$band" || true
+    nmcli --wait 30 connection up "$id" >/dev/null 2>&1 || true
+  fi
+}
+fail() { trap - ERR; stop; say "$1" "Hotspot not started"; exit 1; }
+start() {
+  [[ -n $wifi && -e /sys/class/net/$wifi/phy80211 ]] || { say "No Wi-Fi card"; exit 1; }
+  systemctl cat "$unit" >/dev/null 2>&1 || { say "Install it first: vanta-dev install"; exit 1; }
+  if [[ -n ${1:-} || ! -r $own ]]; then
+    local name=${1:-$(uname -n)} password=${2:-$(tr -dc 'a-z2-9' < /dev/urandom | head -c 10 || true)}
+    if [[ $(cat "$own" 2>/dev/null) != "$name"$'\n'"$password" ]]; then
+      printf '%s\n%s\n' "$name" "$password" | pkexec /usr/local/bin/vanta-hotspot-run set || { say "The name and password were not saved"; exit 1; }
+    fi
+    systemctl --no-ask-password stop "$unit"
+  fi
+  trap 'fail "Something went wrong: see journalctl -u vanta-hotspot"' ERR
+  local id f
+  id=$(nmcli -g GENERAL.CON-UUID device show "$wifi" 2>/dev/null || true)
+  if [[ -n $id ]]; then
+    [[ -s $moved ]] || echo "$id $(nmcli -g 802-11-wireless.band connection show "$id")" > "$moved"
+    # Kept at 2.4 GHz until the end: a change of channel would stop the hotspot.
+    nmcli connection modify --temporary "$id" 802-11-wireless.band bg
+    f=$(frequency)
+    if [[ -z $f || $f -gt 2484 ]]; then
+      nmcli --wait 40 connection up "$id" >/dev/null || fail "This Wi-Fi network cannot be reached at 2.4 GHz"
+      f=$(frequency)
+    fi
+    [[ -n $f && $f -le 2472 ]] || fail "This Wi-Fi network cannot be reached at 2.4 GHz"
+  fi
+  systemctl --no-ask-password start "$unit" || fail "The hotspot could not be started"
+  for ((i = 0; i < 200; i++)); do running && break; sleep .1; done
+  running || fail "The card refused to start the network"
+  trap - ERR
+  { IFS= read -r name; IFS= read -r password; } < "$own"
+  say "$name, password $password" "Hotspot on"
+}
+exec 9>"$XDG_RUNTIME_DIR/vanta-hotspot.lock"
+[[ ${1:-} == status ]] || flock -n 9 || exit 0
+case "${1:-}" in
+  on) start "${2:-}" "${3:-}" ;;
+  off) stop; say "Off" ;;
+  toggle) if running; then stop; say "Off"; else start; fi ;;
+  status) running && echo on || echo off ;;
+  *) sed -n '2,4p' "$0"; exit 2 ;;
+esac

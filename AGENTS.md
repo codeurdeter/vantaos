@@ -104,6 +104,7 @@ Bottom of the bar
 - The date is one format string with ordered presets and a short list of codes.
 - Phone panel through KDE Connect. The firewall (ports 1714-1764) is closed until the owner chooses for which network.
 - Super+Print copies the text of an area of the screen.
+- Hotspot (owner, December 24): a tile in the settings of the bar, beside Wi-Fi, shares the Wi-Fi by Wi-Fi (`vanta-hotspot`). The chip (Intel 9000) does both on one channel only, takes one client card only, and may not start a network at 5 GHz: the computer goes to 2.4 GHz meanwhile. NetworkManager cannot do it (it turns the second card back into a client), so `vanta-hotspot.service` runs wpa_supplicant and dnsmasq itself. The name and the password are in `/etc/vanta/hotspot`, never in the repository; changing them asks for the password of the computer, the button does not (polkit rule for this one service).
 
 This machine
 - Games go in ~/.local/share/games, not in a visible ~/Games. The terminal font must be an installed one with equal widths (`foot.ini`).

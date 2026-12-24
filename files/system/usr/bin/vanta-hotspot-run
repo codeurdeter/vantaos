@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# The part of the hotspot done by root (vanta-hotspot.service): a second card on the same chip, its network, its addresses.
+#   vanta-hotspot-run             until it is stopped
+#   vanta-hotspot-run clean       after it
+#   vanta-hotspot-run set         writes the name and the password, given as two lines
+# It takes nothing from who starts it: the name and the password are in /etc/vanta/hotspot, written by root only.
+set -euo pipefail
+export LC_ALL=C PATH=/usr/sbin:/usr/bin
+card=hotspot0 net=10.42.7 own=/etc/vanta/hotspot run=/run/vanta-hotspot
+case "${1:-}" in
+  set)
+    IFS= read -r name; IFS= read -r password
+    (( ${#name} >= 1 && ${#name} <= 32 && ${#password} >= 8 && ${#password} <= 63 )) || { echo 'A name of 1 to 32 characters, a password of 8 to 63' >&2; exit 1; }
+    install -m640 -g wheel /dev/null "$own"
+    printf '%s\n%s\n' "$name" "$password" > "$own"
+    exit ;;
+  clean)
+    firewall-cmd -q --zone=nm-shared --remove-interface=$card 2>/dev/null || true
+    nft delete table ip vanta_hotspot 2>/dev/null || true
+    [[ ! -e $run/forward ]] || sysctl -qw net.ipv4.ip_forward="$(<$run/forward)"
+    iw dev $card del 2>/dev/null || true
+    exit 0 ;;
+esac
+{ IFS= read -r name; IFS= read -r password; } < "$own"
+wifi=$(for d in /sys/class/net/*/phy80211; do d=${d%/phy80211}; [[ ${d##*/} == "$card" ]] || { echo "${d##*/}"; break; }; done)
+phy=$(basename "$(readlink -f "/sys/class/net/$wifi/phy80211")")
+# One chip, one channel: the one the computer is on.
+frequency=$(iw dev "$wifi" link | awk '$1=="freq:" {print int($2)}')
+mac=$(<"/sys/class/ieee80211/$phy/macaddress")
+mac=$(printf %02x $((0x${mac%%:*} | 2))):${mac#*:}
+iw dev $card del 2>/dev/null || true
+iw phy "$phy" interface add $card type __ap addr "$mac"
+umask 077
+cat > $run/wpa.conf <<END
+network={
+	ssid=$(printf %s "$name" | od -An -v -tx1 | tr -d ' \n')
+	mode=2
+	frequency=${frequency:-2437}
+	key_mgmt=WPA-PSK
+	proto=RSN
+	pairwise=CCMP
+	group=CCMP
+	psk="$password"
+}
+END
+wpa_supplicant -i $card -D nl80211 -c $run/wpa.conf &
+ip address add $net.1/24 dev $card
+ip link set $card up
+firewall-cmd -q --zone=nm-shared --change-interface=$card || true
+cat /proc/sys/net/ipv4/ip_forward > $run/forward
+sysctl -qw net.ipv4.ip_forward=1
+nft -f - <<END
+table ip vanta_hotspot {
+	chain out {
+		type nat hook postrouting priority srcnat; policy accept;
+		ip saddr $net.0/24 ip daddr != $net.0/24 masquerade
+	}
+}
+END
+dnsmasq --keep-in-foreground --conf-file=/dev/null --pid-file= --interface=$card --except-interface=lo --bind-interfaces \
+  --dhcp-range=$net.10,$net.200,12h --dhcp-leasefile=$run/leases --dhcp-authoritative &
+# When one of them ends, so does the hotspot.
+wait -n
+exit 1
