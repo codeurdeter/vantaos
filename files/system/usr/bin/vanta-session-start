@@ -1,32 +1,24 @@
 #!/usr/bin/env bash
 set -eu
 [[ ":$PATH:" == *:/usr/local/bin:* ]] || export PATH="/usr/local/bin:$PATH"
+# In this order: what is seen first (the bar), what takes long (Chrome), then the rest, which nobody waits for.
 # The screen before everything else: the compositor never waits for a busy program. What it starts is ordinary again.
 chrt --reset-on-fork --rr --pid 1 "$(pgrep -o -u "$UID" -x Hyprland)" 2>/dev/null || true
 vanta-home
-systemctl --user import-environment WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP
+vanta-bar &
 dbus-update-activation-environment --systemd WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP
+gnome-keyring-daemon --start --components=secrets >/dev/null 2>&1 || true
+# The pages of the last session; the sidebar puts them back in their places. Chrome does not wait for the bar here: its
+# extension calls until the bar answers.
+VANTA_EARLY=1 vanta-chrome --restore-last-session &
+pgrep -u "$UID" -x hyprsunset >/dev/null || hyprsunset &
+# Locks after five minutes without activity, and always before sleep.
+vanta-lock idle &
 # Password dialogs. The KDE agent of the image crashes at every request (org.kde.kirigami is
 # missing), so use the XFCE one it also ships.
 if [[ -x /usr/libexec/xfce-polkit ]]; then
-  systemctl --user mask --runtime --now plasma-polkit-agent.service || true
   systemctl --user is-active --quiet vanta-polkit.service || systemd-run --user --quiet --collect --unit=vanta-polkit --property=Restart=on-failure /usr/libexec/xfce-polkit || true
 fi
-# The sidebar shows notifications itself.
-systemctl --user mask --runtime --now dunst.service || true
-gnome-keyring-daemon --start --components=secrets >/dev/null 2>&1 || true
-pgrep -u "$UID" -x hyprsunset >/dev/null || hyprsunset &
 # Terminal server: new terminals open instantly.
 systemctl --user start foot-server.service || true
-# Locks after five minutes without activity, and always before sleep.
-vanta-lock idle &
-vanta-bar &
-for ((i=0;i<100;i++)); do
-  if curl -fsS --max-time 1 http://127.0.0.1:9999/health >/dev/null 2>&1; then
-    # The pages of the last session; the sidebar puts them back in their places.
-    exec vanta-chrome --restore-last-session
-  fi
-  sleep .2
-done
-printf 'VantaBar bridge failed to start; Chrome not launched.\n' >&2
-exit 1
+wait

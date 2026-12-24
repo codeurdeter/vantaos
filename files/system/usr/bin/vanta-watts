@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# The processor asks for short bursts far above its steady power (51 W, then 25). On this computer the mainboard cannot follow:
+# it orders the processor to stop (PROCHOT), which falls to 400 MHz at 50 degrees, fan off. With the bursts at the steady power
+# it is never stopped. Measured on December 24, eight cores busy: 449 MB/s of sha512 before, 2261 after.
+# This only lowers a limit, and never touches the protection itself. Run by root (vanta-watts.service).
+set -euo pipefail
+[[ $(cat /sys/class/dmi/id/board_name 2>/dev/null) == *0PD9KD* || ${1:-} == --any ]] || exit 0
+for d in /sys/class/powercap/intel-rapl:0 /sys/class/powercap/intel-rapl-mmio:0; do
+  [[ -e $d/constraint_1_power_limit_uw ]] || continue
+  steady=$(<"$d/constraint_0_power_limit_uw") burst=$(<"$d/constraint_1_power_limit_uw")
+  (( steady >= 10000000 && burst > steady )) && echo "$steady" > "$d/constraint_1_power_limit_uw"
+done
+# The graphics chip rests at 300 MHz and takes a whole picture to wake up: at 600 a heavy tab is there one picture sooner
+# (18 ms instead of 34, December 24). Only with the charger; it sleeps just as deep when nothing is drawn.
+for g in /sys/class/drm/card*/gt_min_freq_mhz; do
+  [[ -e $g ]] || continue
+  lowest=$(<"${g/gt_min/gt_RPn}")
+  [[ $(cat /sys/class/power_supply/AC/online 2>/dev/null) == 1 ]] && echo 600 > "$g" || echo "$lowest" > "$g"
+done
+exit 0

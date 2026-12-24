@@ -45,10 +45,18 @@ install -m755 "$vanta" "$app/bin/vanta"
 # What earlier versions had put there.
 rm -rf -- "$app/linux" "$app/core" "$app/extension" "$app/bin/vanta-service"
 # The desktop before the programs: weight of its session, and the right to a higher priority.
-for f in etc/systemd/system/session-.scope.d/50-vanta.conf etc/security/limits.d/90-vanta.conf; do
+for f in etc/systemd/system/session-.scope.d/50-vanta.conf etc/security/limits.d/90-vanta.conf etc/systemd/system/vanta-warm.service etc/systemd/system/vanta-watts.service etc/udev/rules.d/99-vanta-watts.rules; do
   save "/$f"; install -Dm644 "$src/$f" "/$f"
 done
 systemctl daemon-reload
+systemctl enable vanta-warm.service
+systemctl enable --now vanta-watts.service
+udevadm control --reload
+# When the Wi-Fi comes, a script of NetworkManager asks to reload the network disks (iSCSI). That request waits until the
+# network is complete, and the login screen waited behind it: five seconds. Without such a disk the script is not needed.
+if [[ -z $(ls -A /var/lib/iscsi/nodes 2>/dev/null) && ! -e /etc/NetworkManager/dispatcher.d/04-iscsi ]]; then
+  ln -sfn /dev/null /etc/NetworkManager/dispatcher.d/04-iscsi
+fi
 # French console keyboard; Hyprland separately configures XKB for graphical sessions.
 save /etc/vconsole.conf
 install -Dm644 "$src/etc/vconsole.conf" /etc/vconsole.conf

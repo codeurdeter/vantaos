@@ -13,3 +13,11 @@ for name in user-dirs.conf user-dirs.dirs; do
   cat "/etc/vanta/$name" > "$tmp"
   mv -fT "$tmp" "$config/$name"
 done
+# Done by the bar (notifications) and by vanta-session-start (passwords): these two of the image never start. Written once,
+# so that the start of a session does not have to say it again.
+units=$config/systemd/user made=
+mkdir -p "$units"
+for name in dunst.service plasma-polkit-agent.service; do
+  [[ -e "$units/$name" || -L "$units/$name" ]] || { ln -s /dev/null "$units/$name"; made=1; }
+done
+[[ -z $made ]] || { systemctl --user daemon-reload; systemctl --user stop dunst.service plasma-polkit-agent.service; } 2>/dev/null || true

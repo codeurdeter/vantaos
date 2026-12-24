@@ -38,6 +38,7 @@ hl.config({
     debug = {disable_scale_checks = true},
     misc = {disable_hyprland_logo = true, disable_splash_rendering = true, force_default_wallpaper = 0, background_color = "rgb(0b0b0e)"},
     -- follow_mouse 2: scrolling works under the pointer, typing only moves on click.
+    binds = {allow_pin_fullscreen = true},
     input = {kb_layout = "fr", kb_options = "ctrl:nocaps", follow_mouse = 2, touchpad = {tap_to_click = true, natural_scroll = false, disable_while_typing = true}},
 })
 
@@ -52,14 +53,47 @@ hl.window_rule({name="vanta-chooser", match={class="^(xdg-desktop-portal.*|org.f
 hl.window_rule({name="vanta-password", match={class="^(.*[Xx]fce-polkit.*)$"}, float=true, center=true, stay_focused=true, pin=true})
 -- Where Windows programs draw the icons that no bar has taken: an empty strip, never shown.
 hl.window_rule({name="vanta-wine-tray", match={class="^explorer.exe$", title="^$"}, float=true, no_focus=true, workspace="special:tray silent"})
+-- The empty window of Chrome that waits for the next page (extension/worker.js of Vanta): never seen.
+hl.window_rule({name="vanta-spare", match={class="^google-chrome", initial_title="^Vanta spare"}, workspace="special:spare silent", no_initial_focus=true})
 -- A page taken out of its Chrome window does not always get the client state from the rule.
 hl.on("window.open", function(w)
     if w.class:match("^google%-chrome") and not w.floating and w.fullscreen_client ~= 2 then
         hl.dispatch(hl.dsp.window.fullscreen_state({internal = 0, client = 2, action = "set", window = "address:" .. w.address}))
     end
 end)
+hl.window_rule({name="vanta-bar-page", match={tag="low"}, suppress_event="maximize"})
+-- A page of the bar that asks for the full screen (a video, a game) gets it inside its own place: it is told that it is full
+-- screen and keeps its size. Hyprland refuses pinned windows unless allow_pin_fullscreen, and would then give the whole screen.
+hl.on("window.fullscreen", function(w)
+    if not w or not w.fullscreen or w.fullscreen == 0 then return end
+    local low = false
+    for _, t in ipairs(w.tags or {}) do low = low or t:match("^low") ~= nil end
+    if not low then return end
+    local at = "address:" .. w.address
+    hl.dispatch(hl.dsp.window.fullscreen_state({internal = 0, client = w.fullscreen >= 2 and 2 or 0, action = "set", window = at}))
+    if not w.pinned then hl.dispatch(hl.dsp.window.pin({action = "enable", window = at})) end
+end)
+-- The room of the bar, given by the bar itself (giveRoom() in shell.qml). A reserved area would change every page at each step
+-- while the edge of the bar is pulled, hidden ones included: they redraw for nothing, and what is pulled lags. Here only the
+-- view on the screen changes; the others get their room when they are shown.
+local room = {width = 0, monitor = "", views = {}}
+local function give(view)
+    if not view or view.special then return end
+    local left = view.monitor and view.monitor.name == room.monitor and room.width or 0
+    if (room.views[view.id] or 0) == left then return end
+    room.views[view.id] = left
+    hl.workspace_rule({workspace = tostring(view.id), gaps_out = {left = left, top = 0, right = 0, bottom = 0}})
+end
+function vanta_room(width, monitor)
+    room.width, room.monitor = width, monitor
+    for _, m in ipairs(hl.get_monitors()) do give(m.active_workspace) end
+end
+hl.on("workspace.created", give)
+hl.on("workspace.active", give)
 -- Closing the last window of a view returns to the previous one instead of an empty screen.
-hl.on("window.destroy", function()
+hl.on("window.destroy", function(gone)
+    -- (a page of the bar was in no view)
+    for _, t in ipairs(gone and gone.tags or {}) do if t:match("^low") then return end end
     local view = hl.get_active_workspace()
     if not view or view.special then return end
     local previous

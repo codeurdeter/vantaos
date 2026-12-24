@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Reads what the desktop needs from the disk while the password is typed, so that the session starts from memory.
+# Started once at boot by vanta-warm.service, after everything else; it only reads, and the memory is given back when needed.
+set -u
+shopt -s nullglob
+libraries() { ldd "$@" 2>/dev/null | awk '$2 == "=>" && $3 ~ /^\// {print $3}'; }
+programs=(/usr/bin/start-hyprland /usr/bin/Hyprland /usr/bin/Xwayland /usr/bin/qs /usr/bin/foot /usr/local/share/vanta/bin/vanta)
+chrome=/usr/lib/opt/google/chrome
+{
+  printf '%s\n' "${programs[@]}" "$chrome"/chrome "$chrome"/*.pak "$chrome"/*.bin "$chrome"/icudtl.dat "$chrome"/locales/en-US.pak
+  libraries "${programs[@]}" "$chrome/chrome"
+  # The driver of the screen, and what the bar is written with.
+  printf '%s\n' /usr/lib64/libgallium-*.so /usr/lib64/libEGL_mesa.so.0
+  libraries /usr/lib64/libgallium-*.so
+  find /usr/lib64/qt6/qml/{Quickshell,QtQml,QtQuick} /usr/lib64/qt6/plugins/{platforms,wayland-*,imageformats} /usr/local/share/vanta/bar -type f 2>/dev/null
+} | sort -u | xargs -r -d '\n' cat -- >/dev/null 2>&1
+exit 0

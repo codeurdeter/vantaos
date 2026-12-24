@@ -1,0 +1,15 @@
+[Unit]
+Description=Vanta: the desktop is read from the disk while the password is typed
+After=local-fs.target
+ConditionMemory=>=6G
+
+[Service]
+ExecStart=/usr/local/bin/vanta-warm
+DynamicUser=yes
+Nice=19
+IOSchedulingClass=idle
+ProtectHome=yes
+PrivateNetwork=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+[Unit]
+Description=Vanta: processor and graphics chip set for no hitch
+# Again after each sleep and each change of the charger (99-vanta-watts.rules): the firmware may put its own limit back.
+After=suspend.target hibernate.target
+ConditionPathExists=/sys/class/powercap/intel-rapl:0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/vanta-watts
+
+[Install]
+WantedBy=multi-user.target suspend.target hibernate.target
