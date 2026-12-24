@@ -6,7 +6,7 @@ src=files/system
 vanta_src=${1:?Pass the pinned Vanta source directory}
 vanta=$vanta_src/target/release/vanta
 [[ -x "$vanta" ]] || { echo "Build it first: cargo build --release --locked in $vanta_src" >&2; exit 1; }
-[[ -f "$vanta_src/bar/shell.qml" && -f "$vanta_src/extension/manifest.json" ]] || exit 1
+[[ -f "$vanta_src/extension/manifest.json" ]] || exit 1
 # Do not overwrite pre-existing commands/config belonging to other projects.
 install -d /usr/local/bin /usr/local/share/vanta-bar /etc/vanta /var/lib/vantaos
 chmod 700 /var/lib/vantaos
@@ -38,12 +38,11 @@ for f in "$src"/etc/vanta/*; do
 done
 # Install the pinned independent application.
 app=/usr/local/share/vanta
-install -d -m755 "$app"/{bin,bar/parts,bar/pages}
-for part in . parts pages; do install -m644 "$vanta_src/bar/$part/"*.* "$app/bar/$part/"; done
-# The program that starts it and does the rest, built beforehand.
+install -d -m755 "$app/bin"
+# One program, built beforehand.
 install -m755 "$vanta" "$app/bin/vanta"
 # What earlier versions had put there.
-rm -rf -- "$app/linux" "$app/core" "$app/extension" "$app/bin/vanta-service"
+rm -rf -- "$app/bar" "$app/linux" "$app/core" "$app/extension" "$app/bin/vanta-service"
 # The desktop before the programs: weight of its session, and the right to a higher priority.
 for f in etc/systemd/system/session-.scope.d/50-vanta.conf etc/security/limits.d/90-vanta.conf etc/systemd/system/vanta-warm.service etc/systemd/system/vanta-watts.service etc/udev/rules.d/99-vanta-watts.rules; do
   save "/$f"; install -Dm644 "$src/$f" "/$f"

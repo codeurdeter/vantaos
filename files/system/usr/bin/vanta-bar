@@ -5,7 +5,7 @@ etc=/etc/vanta vanta=/usr/local/share/vanta/bin/vanta live=${XDG_CONFIG_HOME:-$H
 if [[ -f $live ]] && mapfile -t sources < "$live" && [[ -f ${sources[0]:-}/files/system/etc/vanta/apps.json && -x ${sources[1]:-}/target/release/vanta ]]; then
   etc=${sources[0]}/files/system/etc/vanta vanta=${sources[1]}/target/release/vanta
 fi
-export VANTA_PERSONAL_PROFILE=1 QS_ICON_THEME=${QS_ICON_THEME:-Papirus}
+export VANTA_PERSONAL_PROFILE=1 VANTA_ICONS=${VANTA_ICONS:-Papirus}
 export VANTA_APPS_JSON="$(cat "$etc/apps.json")"
 export VANTA_CHROME_BIN=vanta-chrome
 export VANTA_BRIDGE_ROOT=/usr/local/share/vanta-tab-bridge
@@ -16,15 +16,7 @@ case "${1:-}" in
     flock -n 9 || exit 0
     # It answers even when the processor is busy; what it opens gets its ordinary priority back.
     if [[ $(nice) == 0 ]] && renice -n -11 -p $$ >/dev/null 2>&1; then export VANTA_NICE=11; fi
-    # Three falls in a row, each soon after its start: the old bar takes over until the next session.
-    falls=0
-    while hyprctl version >/dev/null 2>&1; do
-      from=$SECONDS
-      "$vanta" start 9>&- || true
-      if ((SECONDS - from < 15)); then falls=$((falls+1)); else falls=0; fi
-      if ((falls >= 3)); then export VANTA_BAR=qml; fi
-      sleep .5
-    done ;;
+    while hyprctl version >/dev/null 2>&1; do "$vanta" start 9>&- || true; sleep .5; done ;;
   toggle|url|night|pane|merge|search|split|close|settings|keys) exec "$vanta" "$1" ;;
   *) exit 2 ;;
 esac

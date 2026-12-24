@@ -18,7 +18,7 @@ for scope in $(loginctl list-sessions --no-legend | awk -v u="$uid" '$2==u {prin
   systemctl set-property --runtime "$scope" CPUWeight=10000 IOWeight=1000 || true
 done
 chrt --reset-on-fork --rr --pid 1 "$(pgrep -o -u "$uid" -x Hyprland)" || true
-for bar in $(pgrep -u "$uid" -f '^/usr/bin/qs -p .*/bar/shell.qml$|/vanta start$'); do
+for bar in $(pgrep -u "$uid" -f '/vanta start$'); do
   for thread in /proc/"$bar"/task/*; do renice -n -11 -p "${thread##*/}" >/dev/null || true; done
 done
 unit=$home/.config/systemd/user/vantaos-first-login.service

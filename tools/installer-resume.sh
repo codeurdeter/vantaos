@@ -90,7 +90,6 @@ log "Toutes les dépendances RPM sont présentes."
 for cmd in wget node npm google-chrome-stable cargo python3 openssl rclone flatpak podman; do
   command -v "$cmd" >/dev/null || fail "Commande absente : $cmd"
 done
-command -v qs >/dev/null || command -v quickshell >/dev/null || fail "Quickshell absent."
 vanta_ref="$(tr -d '[:space:]' < "$ROOT/vanta.lock")"
 [[ "$vanta_ref" =~ ^[0-9a-f]{40}$ ]] || fail "vanta.lock est invalide."
 

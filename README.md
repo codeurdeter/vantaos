@@ -144,7 +144,7 @@ Sources : [recette Hyprland](https://github.com/wayblueorg/wayblue/blob/live/rec
 
 | Usage | Logiciels |
 | --- | --- |
-| Interface | [Vanta](https://github.com/codeurdeter/vanta) (Quickshell/QML), pont Chrome, raccourcis et contrôles système |
+| Interface | [Vanta](https://github.com/codeurdeter/vanta) (Rust), pont Chrome, raccourcis et contrôles système |
 | Navigation | Google Chrome natif |
 | Développement | VS Code dans un onglet de Chrome (`code`), Git, Godot, Node.js, Python, JVM, C/C++, Go, Rust, .NET, Swift, SDK Android |
 | Conteneurs | Podman rootless, podman-compose, Buildah, Skopeo |

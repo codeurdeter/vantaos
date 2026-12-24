@@ -48,7 +48,7 @@ hl.window_rule({name="vanta-chrome", match={class="^(google-chrome|google-chrome
 hl.window_rule({name="vanta-video", match={initial_title="^(Picture.in.[Pp]icture|Incrustation vidéo|Image dans l.image)$"}, float=true, pin=true, size="480 270", move="monitor_w-500 monitor_h-290"})
 hl.window_rule({name="vanta-dialogs",match={initial_title="^(Open File|Save File|Ouvrir|Enregistrer.*|Sign in.*)$"},float=true,center=true,size="900 620"})
 
--- The bar gives every window that floats by itself a frame and a card (welcome() in shell.qml).
+-- The bar gives every window that floats by itself a frame and a card (welcome() in place.rs).
 hl.window_rule({name="vanta-chooser", match={class="^(xdg-desktop-portal.*|org.freedesktop.impl.portal.*)$"}, float=true, center=true, size="900 620"})
 hl.window_rule({name="vanta-password", match={class="^(.*[Xx]fce-polkit.*)$"}, float=true, center=true, stay_focused=true, pin=true})
 -- Where Windows programs draw the icons that no bar has taken: an empty strip, never shown.
@@ -73,7 +73,7 @@ hl.on("window.fullscreen", function(w)
     hl.dispatch(hl.dsp.window.fullscreen_state({internal = 0, client = w.fullscreen >= 2 and 2 or 0, action = "set", window = at}))
     if not w.pinned then hl.dispatch(hl.dsp.window.pin({action = "enable", window = at})) end
 end)
--- The room of the bar, given by the bar itself (giveRoom() in shell.qml). A reserved area would change every page at each step
+-- The room of the bar, given by the bar itself (give_room() in place.rs). A reserved area would change every page at each step
 -- while the edge of the bar is pulled, hidden ones included: they redraw for nothing, and what is pulled lags. Here only the
 -- view on the screen changes; the others get their room when they are shown.
 local room = {width = 0, monitor = "", views = {}}
