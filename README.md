@@ -65,6 +65,7 @@ One page or application fills the screen; the bar on the left switches between t
 | Pin a tab | Right-click: it loses its cross and `Super+Q` no longer closes it |
 | Show side by side | Drag a tab onto another and hold half a second, or `Super+S`; `Super+T` opens a new page on the right |
 | Change side, swap, resize | `Super+Left/Right`, with `Shift`, with `Ctrl`; or drag the border (snaps to 1/4, 1/3, 1/2, 2/3, 3/4) |
+| One above the other | `Super+R` turns the pages shown together, or "Below" in the choices of a tab |
 | Float a page above the others | Its ⧉ button, `Super+Shift+O`, or drag it out of the bar. `Super+O` shows or hides it |
 | Move or resize a floating page | Drag its contour or a corner; or `Super` + drag, `Super` + right-drag anywhere on it |
 | Keep a page in sight in the bar | `Super+W`, or "In the bar" in the options of its tab (right click): it goes to the bottom of the bar under its title, two at most. Dropping its row there does the same, dragging it back into the list ends it. The edge above each page sets its height, a double click gives its real shape back. From a quarter of the screen the tabs are in two columns, and the two titles share a line |

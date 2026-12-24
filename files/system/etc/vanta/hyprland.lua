@@ -112,13 +112,25 @@ bar("SUPER + SHIFT + Down","down","Move the tab",{repeating=true})
 bar("SUPER + CTRL + Up","spaceprevious","Next space")
 bar("SUPER + CTRL + Down","spacenext","Next space")
 
--- Side by side: left and right
+-- Side by side: left and right. One above the other: the same keys go up and down.
+local function side(across,along)
+    return function()
+        local now, stacked = hl.get_active_window(), false
+        for _,w in ipairs(now and hl.get_windows({workspace=now.workspace}) or {}) do
+            if w.address ~= now.address and not w.floating and (w.at.y >= now.at.y+now.size.y or now.at.y >= w.at.y+w.size.y) and w.at.x < now.at.x+now.size.x and now.at.x < w.at.x+w.size.x then stacked = true end
+        end
+        hl.dispatch(hl.dsp.focus({direction=across}))
+        local after = hl.get_active_window()
+        if stacked and now and after and after.address == now.address then hl.dispatch(hl.dsp.focus({direction=along})) end
+    end
+end
 bar("SUPER + S","split","Side by side")
+bar("SUPER + R","turn","Turn them: side by side, or one above the other")
 bar("SUPER + T","pane","New page on the right")
-hl.bind("SUPER + Left",hl.dsp.focus({direction="l"}),{description="Other side"})
-hl.bind("SUPER + Right",hl.dsp.focus({direction="r"}),{description="Other side"})
-hl.bind("SUPER + SHIFT + Left",hl.dsp.window.swap({direction="l"}),{description="Swap sides"})
-hl.bind("SUPER + SHIFT + Right",hl.dsp.window.swap({direction="r"}),{description="Swap sides"})
+hl.bind("SUPER + Left",side("l","u"),{description="Other side"})
+hl.bind("SUPER + Right",side("r","d"),{description="Other side"})
+bar("SUPER + SHIFT + Left","swapleft","Swap sides")
+bar("SUPER + SHIFT + Right","swapright","Swap sides")
 bar("SUPER + CTRL + Left","narrower","Resize",{repeating=true})
 bar("SUPER + CTRL + Right","wider","Resize",{repeating=true})
 bar("SUPER + SHIFT + T","merge","Gather all tabs")
