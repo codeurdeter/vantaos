@@ -23,6 +23,7 @@ alsa-utils
 xdg-utils
 pcmanfm
 file-roller
+imv
 unzip
 zip
 rsync

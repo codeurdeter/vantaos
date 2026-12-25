@@ -36,6 +36,11 @@ for pair in "foot.ini:foot/foot.ini" "gtk-settings.ini:gtk-3.0/settings.ini" "gt
   from=${pair%%:*}; to=${pair#*:}
   [[ -e "$config/$to" ]] || install -Dm644 "/etc/vanta/$from" "$config/$to"
 done
+# Pictures open in imv, with the arrows for the others of their folder. (Once: another choice made later stays.)
+if ! grep -qs '^image/png=' "$config/mimeapps.list"; then
+  save "$config/mimeapps.list"
+  xdg-mime default imv-dir.desktop image/{png,jpeg,webp,gif,svg+xml,avif,heif,heic,jxl,bmp,tiff,qoi,x-qoi}
+fi
 # Windows are closed and placed from the bar: applications draw no buttons for that.
 gsettings set org.gnome.desktop.wm.preferences button-layout ':' || true
 [[ -e "$HOME/.tmux.conf" ]] || install -m644 /etc/vanta/tmux.conf "$HOME/.tmux.conf"
