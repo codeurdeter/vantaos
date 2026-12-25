@@ -24,6 +24,7 @@ xdg-utils
 pcmanfm
 file-roller
 imv
+mousepad
 unzip
 zip
 rsync

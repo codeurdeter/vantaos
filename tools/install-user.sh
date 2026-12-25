@@ -41,6 +41,13 @@ if ! grep -qs '^image/png=' "$config/mimeapps.list"; then
   save "$config/mimeapps.list"
   xdg-mime default imv-dir.desktop image/{png,jpeg,webp,gif,svg+xml,avif,heif,heic,jxl,bmp,tiff,qoi,x-qoi}
 fi
+# Texts of every kind open in Mousepad, code and settings too; pages of the web stay in the browser.
+if ! grep -qs '^text/plain=' "$config/mimeapps.list"; then
+  save "$config/mimeapps.list"
+  mapfile -t texts < <(grep '^text/' /usr/share/mime/types | grep -vx 'text/html')
+  xdg-mime default org.xfce.mousepad.desktop "${texts[@]}" \
+    application/{json,json5,ld+json,geo+json,xml,yaml,toml,sql,ecmascript,x-shellscript,x-csh,x-awk,x-m4,x-perl,x-php,x-ruby,x-powershell,x-bat,x-profile,x-subrip,x-gdscript,x-godot-project,x-godot-shader}
+fi
 # Windows are closed and placed from the bar: applications draw no buttons for that.
 gsettings set org.gnome.desktop.wm.preferences button-layout ':' || true
 [[ -e "$HOME/.tmux.conf" ]] || install -m644 /etc/vanta/tmux.conf "$HOME/.tmux.conf"

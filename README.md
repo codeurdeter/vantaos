@@ -150,6 +150,7 @@ Sources : [recette Hyprland](https://github.com/wayblueorg/wayblue/blob/live/rec
 | Conteneurs | Podman rootless, podman-compose, Buildah, Skopeo |
 | Jeux | Steam, Lutris, Gamescope, MangoHud, GameMode, Waydroid |
 | Création | Blender, Kdenlive, OBS, GIMP, Krita, Audacity, Inkscape |
+| Bloc-notes | Mousepad, qui ouvre tous les textes par défaut, code et réglages compris |
 | Images | imv, qui ouvre toutes les images par défaut (flèches : image suivante, molette : zoom, `f` : plein écran, `q` : fermer) |
 | Utilitaires | rclone, Tailscale, Foot, PCManFM, tmux, wf-recorder |
 

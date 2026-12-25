@@ -111,6 +111,7 @@ Bottom of the bar
 
 This machine
 - Games go in ~/.local/share/games, not in a visible ~/Games. The terminal font must be an installed one with equal widths (`foot.ini`).
+- Texts open in Mousepad (owner, December 25: a simple notepad used on Fedora; GTK 3, 1.9 MB), code and settings too, no longer in VS Code. Pages of the web stay in Chrome.
 - Pictures open in imv (owner, December 25: the lightest open source viewer that is popular on Fedora; it comes with Wayblue, 0.3 MB). `install-user.sh` makes it the default through `imv-dir.desktop`, so that the arrows go through the folder. Drawings of GIMP and Krita keep their own program.
 - Touchpad scrolling is not "natural". Time zone Europe/Lisbon.
 
