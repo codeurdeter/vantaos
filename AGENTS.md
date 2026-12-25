@@ -153,6 +153,8 @@ Full screen without full screen
 
 The window kept ready (December 24)
 - `extension/spare.html` in a normal Chrome window, in the view `special:spare`, already told that it is full screen. A page that must have its own window moves into it (`openWindow`), and the empty page leaves for a new window: the next one. Never listed. Taken: the bar gives it a view of its own, then goes on as for a new window (`spare_out`, `spare_taken`, `settle_detach`).
+- The message comes back at the first key after 15 minutes without any (Chrome counts keys, not the pointer). So `hush` (`place.rs`) sends F24 to the page in front every 10 minutes, and to hidden pages when nothing is disturbed: only the tab in front of its window, never a conversation (`logic::talks`) nor a page that sleeps. The three empty windows are drawn at 1 % for 7.5 s (`air`; at 5.7 s the message came back), then refreshed in turn (December 25).
+- Measured after 17 minutes without a touch: clean from the terminal; from a page of Chrome, the second new page in a row can still show it. Six new pages in 25 s use up the three windows: the sixth shows it.
 
 The room of the bar
 - No reserved area: Hyprland would resize every page, hidden ones included, at each step of a pull. The bar gives its width to `vanta_room(width, monitor)`, which puts a left gap on the view that is shown; the others get theirs when they are shown. When the bar grows it is drawn first, the page follows 25 ms later.
