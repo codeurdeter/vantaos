@@ -138,8 +138,8 @@ bar("SUPER + Down","next","Next tab",{repeating=true})
 -- Key positions of the digit row, so that Shift is not needed on AZERTY.
 for n = 1,9 do bar("SUPER + code:"..(9+n),"row"..n,"Go to tab") end
 for n = 1,9 do bar("SUPER + SHIFT + code:"..(9+n),"place"..n,"Move the tab there") end
--- Down the list as it is in the bar, one row at each Tab while Alt (or the Windows key) is held; up with Shift.
-bar("SUPER + Tab","tab","Down the list, one more each time")
+-- The pages from the one last seen, one further at each Tab while Alt (or the Windows key) is held; back with Shift. It opens when the key is let go.
+bar("SUPER + Tab","tab","Last pages, one further each time")
 bar("ALT + Tab","tab")
 bar("SUPER + SHIFT + Tab","tabback")
 bar("ALT + SHIFT + Tab","tabback")
